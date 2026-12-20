@@ -304,7 +304,7 @@
         <div class="section">
           <h2 data-i18n="hStartLineSetup">Start Line Setup</h2>
           <div class="grid-2">
-            <label><span data-i18n="lblTwd">TWD (°, from)</span><input id="twd" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
+            <label><span data-i18n="lblTwd">TWD (°, from)</span><input id="twd" type="number" inputmode="numeric" min="0" max="359" step="1"><span class="hint" id="twdHint" data-i18n="hintTwd">Measure from an anchored boat.</span></label>
             <label><span data-i18n="lblTws">TWS (kn)</span><input id="tws" type="number" inputmode="decimal" min="0" step="0.1"></label>
             <label><span data-i18n="lblCurrentSet">Current Set (to, °)</span><input id="currentSet" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
             <label><span data-i18n="lblCurrentDrift">Current Drift (kn)</span><input id="currentDrift" type="number" inputmode="decimal" min="0" step="0.1"></label>
@@ -386,7 +386,7 @@
             <div class="legend-item"><span class="swatch sw-pin"></span><span data-i18n-html="legendPin"><b>Pin</b> Pin End (line end)</span></div>
             <div class="legend-item" data-i18n-html="legendBlackArrow"><b>Black Arrow</b> = Wind entered as FROM direction; arrow shows where the wind goes</div>
             <div class="legend-item" data-i18n-html="legendBlueArrow"><b>Blue Arrow</b> = Current entered as TO direction; arrow shows where the current flows</div>
-            <div class="legend-item" data-i18n-html="legendTealArrow"><b>Teal Arrow</b> = Adjusted Sailing Wind = schematic vector sum of wind flow + current</div>
+            <div class="legend-item" data-i18n-html="legendTealArrow"><b>Teal Arrow</b> = Adjusted Sailing Wind = wind minus current, i.e. the wind felt by boats on the water</div>
           </div>
         </div>
 
@@ -433,6 +433,7 @@
         subtitleMain: "Start-line only: RC (Race Committee), Pin End, and Mark 1. No map, only a bearing diagram.",
         hStartLineSetup: "Start Line Setup",
         lblTwd: "TWD (°, from)",
+        hintTwd: "Measure from an anchored boat.",
         lblTws: "TWS (kn)",
         lblCurrentSet: "Current Set (to, °)",
         lblCurrentDrift: "Current Drift (kn)",
@@ -475,7 +476,7 @@
         legendPin: "<b>Pin</b> Pin End (line end)",
         legendBlackArrow: "<b>Black Arrow</b> = Wind entered as FROM direction; arrow shows where the wind goes",
         legendBlueArrow: "<b>Blue Arrow</b> = Current entered as TO direction; arrow shows where the current flows",
-        legendTealArrow: "<b>Teal Arrow</b> = Adjusted Sailing Wind = schematic vector sum of wind flow + current",
+        legendTealArrow: "<b>Teal Arrow</b> = Adjusted Sailing Wind = wind minus current, i.e. the wind felt by boats on the water",
         hLineOutput: "Line / Mark 1 Output",
         hBearingsTable: "Bearings and Distances",
         thPoint: "Point",
@@ -542,6 +543,7 @@
         subtitleMain: "Solo linea di partenza: RC (Comitato di Regata), Pin End e Boa 1. Nessuna mappa, solo uno schema dei rilevamenti.",
         hStartLineSetup: "Impostazioni Linea di Partenza",
         lblTwd: "TWD (°, provenienza)",
+        hintTwd: "Va misurato da una barca ancorata.",
         lblTws: "TWS (nodi)",
         lblCurrentSet: "Direzione Corrente (verso, °)",
         lblCurrentDrift: "Intensità Corrente (nodi)",
@@ -584,7 +586,7 @@
         legendPin: "<b>Pin</b> Estremità Pin (estremità linea)",
         legendBlackArrow: "<b>Freccia Nera</b> = Vento inserito come direzione di PROVENIENZA; la freccia indica dove va il vento",
         legendBlueArrow: "<b>Freccia Blu</b> = Corrente inserita come direzione VERSO; la freccia indica dove scorre la corrente",
-        legendTealArrow: "<b>Freccia Verde Acqua</b> = Vento di Navigazione Corretto = somma vettoriale schematica di vento + corrente",
+        legendTealArrow: "<b>Freccia Verde Acqua</b> = Vento di Navigazione Corretto = vento meno corrente, cioè il vento sentito dalle barche in acqua",
         hLineOutput: "Output Linea / Boa 1",
         hBearingsTable: "Rilevamenti e Distanze",
         thPoint: "Punto",
@@ -651,6 +653,7 @@
         subtitleMain: "Uniquement la ligne de départ : RC (Comité de course), extrémité Pin et Bouée 1. Pas de carte, seulement un schéma des relèvements.",
         hStartLineSetup: "Paramètres de la Ligne de Départ",
         lblTwd: "TWD (°, provenance)",
+        hintTwd: "À mesurer depuis un bateau au mouillage.",
         lblTws: "TWS (nœuds)",
         lblCurrentSet: "Direction du Courant (vers, °)",
         lblCurrentDrift: "Intensité du Courant (nœuds)",
@@ -693,7 +696,7 @@
         legendPin: "<b>Pin</b> Extrémité Pin (extrémité de ligne)",
         legendBlackArrow: "<b>Flèche Noire</b> = Vent saisi comme direction DE PROVENANCE ; la flèche indique où va le vent",
         legendBlueArrow: "<b>Flèche Bleue</b> = Courant saisi comme direction VERS ; la flèche indique où va le courant",
-        legendTealArrow: "<b>Flèche Sarcelle</b> = Vent de Navigation Ajusté = somme vectorielle schématique du vent + courant",
+        legendTealArrow: "<b>Flèche Sarcelle</b> = Vent de Navigation Ajusté = vent moins courant, c'est-à-dire le vent ressenti par les bateaux sur l'eau",
         hLineOutput: "Résultats Ligne / Bouée 1",
         hBearingsTable: "Relèvements et Distances",
         thPoint: "Point",
@@ -922,9 +925,11 @@
       const windFlowHeading = mod360(twd + 180);
       const windVector = vectorFromBearingSpeed(windFlowHeading, tws);
       const currentVector = vectorFromBearingSpeed(currentHeading, currentDrift);
+      // TWD/TWS are measured from an anchored boat (ground wind). Boats carried by the current
+      // feel the ground wind minus the current vector.
       const adjustedVector = {
-        x: windVector.x + currentVector.x,
-        y: windVector.y + currentVector.y
+        x: windVector.x - currentVector.x,
+        y: windVector.y - currentVector.y
       };
       const adjustedSpeed = Math.hypot(adjustedVector.x, adjustedVector.y);
       const adjustedHeading = adjustedSpeed > 0 ? mod360(radToDeg(Math.atan2(adjustedVector.x, adjustedVector.y))) : windFlowHeading;
