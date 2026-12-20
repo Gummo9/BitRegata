@@ -66,6 +66,8 @@
     .tbar .fill.target { background: repeating-linear-gradient(45deg, #334155 0 6px, #64748b 6px 12px); }
     .tbar .val { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
     .beat-note { color: #334155; font-size: .9rem; }
+    .warn { background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; border-radius: 10px; padding: 8px 10px; font-weight: 700; margin-bottom: 8px; }
+    .warn[hidden] { display: none; }
     #beatDiagram { width: 100%; height: auto; display: block; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
     .ctx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; color: #334155; }
     .ctx button { min-height: 44px; }
@@ -300,6 +302,7 @@
 
         <div class="section" id="roleSection">
           <h2 id="roleTitle">Your results</h2>
+          <div class="warn" id="lineWarn" hidden></div>
           <div class="role-rows" id="roleResults" aria-live="polite"></div>
           <svg id="roleDiagram" viewBox="0 0 360 340" role="img" aria-label="Role-oriented schematic"></svg>
         </div>
@@ -617,6 +620,10 @@
         wordFrom: "from",
         wordOff: "off",
         wordBoats: "boats",
+        wordGround: "over the ground",
+        wordCurrentShort: "current",
+        warnUnreachable: "With this current Mark 1 cannot be reached upwind: check the current.",
+        warnStrongCurrent: "Unusually strong current ({kn} kn): check the value.",
         hWind: "Wind and current",
         hFleet: "Fleet and line length",
         hBeat: "Upwind leg length",
@@ -778,6 +785,10 @@
         wordFrom: "provenienza",
         wordOff: "disattivate",
         wordBoats: "barche",
+        wordGround: "rispetto al fondo",
+        wordCurrentShort: "corrente",
+        warnUnreachable: "Con questa corrente la Boa 1 non si raggiunge di bolina: controlla la corrente.",
+        warnStrongCurrent: "Corrente insolitamente forte ({kn} kn): controlla il valore.",
         hWind: "Vento e corrente",
         hFleet: "Flotta e lunghezza linea",
         hBeat: "Lunghezza bolina",
@@ -939,6 +950,10 @@
         wordFrom: "provenance",
         wordOff: "désactivées",
         wordBoats: "bateaux",
+        wordGround: "par rapport au fond",
+        wordCurrentShort: "courant",
+        warnUnreachable: "Avec ce courant la bouée 1 n'est pas atteignable au près : vérifiez le courant.",
+        warnStrongCurrent: "Courant inhabituellement fort ({kn} kn) : vérifiez la valeur.",
         hWind: "Vent et courant",
         hFleet: "Flotte et longueur de ligne",
         hBeat: "Longueur du bord de près",
@@ -1098,9 +1113,10 @@
     }
     const cross2D = (a, b) => a.x * b.y - a.y * b.x;
 
-    function computeUpwindSpeedKn(state) {
+    // Upwind speed (VMG through the water) from the class model and the wind felt on the water.
+    function computeUpwindSpeedKn(state, windOnWaterKn) {
       const cls = state.inputs.boatClass;
-      const tws = getGroundWind(state).tws;
+      const tws = Math.max(0, Number(windOnWaterKn || 0));
       const model = state.speedModels[cls].upwind;
       return clamp(model.base + model.slope * (tws - TWS_REF), model.min, model.max);
     }
@@ -1271,8 +1287,14 @@
 
     function recomputeDerived() {
       const line = computeLine(appState);
-      const upwindSpeedKn = computeUpwindSpeedKn(appState);
-      const d1 = getD1MetersFromState(appState, upwindSpeedKn, computeTimeFactor(appState, line).combined);
+      // Boats sail in the water: speed from the wind felt on the water (ground wind minus current),
+      // then the current component along the upwind leg is added to get the speed over the ground.
+      const upwindSpeedKn = computeUpwindSpeedKn(appState, line.adjustedSailingWindSpeedKn);
+      const drift = Math.max(0, Number(appState.inputs.currentDrift || 0));
+      const currentAlongKn = drift * Math.cos(degToRad(signedAngleDiffDeg(Number(appState.inputs.currentSet || 0), line.upwindHeadingDeg)));
+      const groundSpeedKn = upwindSpeedKn + currentAlongKn;
+      const reachable = groundSpeedKn > 0.1;
+      const d1 = getD1MetersFromState(appState, Math.max(0, groundSpeedKn), computeTimeFactor(appState, line).combined);
       const mark1 = computeMark1(line, d1);
       const rule3 = computeRule3(line, mark1);
 
@@ -1280,7 +1302,8 @@
       derivedState.mark1 = mark1;
       derivedState.d1 = d1;
       derivedState.rule3 = rule3;
-      derivedState.speeds = { upwindKn: upwindSpeedKn };
+      derivedState.speeds = { upwindKn: upwindSpeedKn, currentAlongKn, groundKn: groundSpeedKn, reachable,
+        strongCurrent: drift > 4 || (drift > 0 && drift >= getGroundWind(appState).tws) };
       derivedState.pointsRows = [
         {
           name: "RC",
@@ -1402,10 +1425,15 @@
       ui.beatDistM.textContent = `${Math.round(d1.d1M)} m`;
       const max = Math.max(est || 0, target || 0, 1) * 1.15;
       const bar = (label, v, cls) => `<div class="tbar"><span>${label}</span><span class="track"><span class="fill ${cls}" style="display:block;width:${clamp((v / max) * 100, 2, 100)}%"></span></span><span class="val">${Math.round(v)} min</span></div>`;
-      ui.beatTimes.innerHTML = [
+      const sp = derivedState.speeds;
+      const warnings = [
+        sp.reachable ? "" : `<div class="warn">⚠ ${t("warnUnreachable")}</div>`,
+        sp.strongCurrent ? `<div class="warn">⚠ ${fill(t("warnStrongCurrent"), { kn: fmt(i.currentDrift, 1) })}</div>` : ""
+      ].join("");
+      ui.beatTimes.innerHTML = warnings + [
         est == null ? "" : bar(t("beatEst"), est, ""),
         target == null ? "" : bar(t("beatTarget"), target, "target"),
-        `<div class="beat-note">${t("beatSpeed")}: <b>${fmt(speed, 1)} kn</b> · ${t(i.d1Mode === "time" ? "beatNoteTime" : "beatNoteDist")}</div>`
+        `<div class="beat-note">${t("beatSpeed")}: <b>${fmt(speed, 1)} kn</b> · ${t("wordGround")} <b>${fmt(sp.groundKn, 1)} kn</b> (${t("wordCurrentShort")} ${sp.currentAlongKn >= 0 ? "+" : "−"}${fmt(Math.abs(sp.currentAlongKn), 1)} kn) · ${t(i.d1Mode === "time" ? "beatNoteTime" : "beatNoteDist")}</div>`
       ].join("");
       const level = t(FLEET_LEVEL_I18N_KEY[i.fleetLevel] || "optIntermediate");
       ui.beatContext.textContent = `${i.boatClass} · TWS ${fmt(getGroundWind(appState).tws, 1)} kn · ${level}`;
@@ -1492,7 +1520,7 @@
     function estimateTimeToM1() {
       const l = derivedState.line;
       const d1 = derivedState.d1;
-      const upwind = derivedState.speeds.upwindKn;
+      const upwind = derivedState.speeds.reachable ? derivedState.speeds.groundKn : 0;
       const tf = computeTimeFactor(appState, l);
       const waveTimeFactor = tf.waveTimeFactor;
       const combinedTimeFactor = tf.combined;
@@ -1531,6 +1559,9 @@
       ui.roleTitle.textContent = `${t("hRoleResults")} · ${t(ROLE_I18N_KEY[role])}`;
       ui.roleResults.innerHTML = rows.map(([k, b, d]) =>
         `<div class="role-row"><span class="rk">${k}</span><span class="rb">${fmtBrg(b)}</span><span class="rd">${d}</span></div>`).join("");
+      const strong = derivedState.speeds.strongCurrent;
+      ui.lineWarn.hidden = !strong;
+      ui.lineWarn.textContent = strong ? `⚠ ${fill(t("warnStrongCurrent"), { kn: fmt(appState.inputs.currentDrift, 1) })}` : "";
       renderRoleDiagram();
     }
 
@@ -1653,7 +1684,7 @@
         [t("sumAutoLineLength"), `${fmt(l.autoLengthM,1)} m (${fmt(l.autoLengthNm,3)} NM)`],
         [t("sumD1"), `${fmt(d1.d1M,1)} m (${fmt(d1.d1Nm,3)} NM)`],
         [t("sumEstTimeM1"), `${fmt(estimatedTimeToM1Min,1)} min (x${fmt(combinedTimeFactor,2)})`],
-        [t("sumEstUpwindSpeed"), `${fmt(upwind,2)} kn`],
+        [t("sumEstUpwindSpeed"), `${fmt(upwind,2)} kn · ${t("wordGround")} ${fmt(derivedState.speeds.groundKn,2)} kn`],
         [t("sumWaveTimeFactor"), l.waveEnabled ? `x${fmt(waveTimeFactor,2)} (${fmt(l.waveHeightM,1)} m @ ${fmtDeg(l.waveDirectionFromDeg)}° ${t("wordFrom")})` : t("valWavesOffFactor")],
         [t("sumM1BearingCenter"), `${fmtDeg(r3.bearingCenter)}°`],
         [t("sumM1BearingRcRaw"), `${fmtDeg(r3.bearingCbRaw)}°`],
@@ -1972,7 +2003,7 @@
 
     function cacheUI() {
       [
-        "dataSummary", "fleetSummary", "pageTitle", "beatDistNm", "beatDistM", "beatTimes", "beatDiagram", "beatContext", "goLine", "roleTitle", "roleResults", "roleDiagram", "shiftPoint", "shiftMode", "shiftValue", "shiftValueLabel", "shiftSense", "shiftResult",
+        "lineWarn", "dataSummary", "fleetSummary", "pageTitle", "beatDistNm", "beatDistM", "beatTimes", "beatDiagram", "beatContext", "goLine", "roleTitle", "roleResults", "roleDiagram", "shiftPoint", "shiftMode", "shiftValue", "shiftValueLabel", "shiftSense", "shiftResult",
         "windMode", "twdHint", "twd", "tws", "currentSet", "currentDrift", "boatClass", "participants", "fleetLevel", "d1Mode", "d1Nm", "targetTimeUpwindMin",
         "useManualLineLength", "lineLengthOverrideM", "lineLengthOverrideNm", "rule3Enabled",
         "basePaddingM", "kWave", "lineClampMinM", "lineClampMaxM", "deltaLineClampDeg",
