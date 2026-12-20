@@ -179,6 +179,19 @@
     }
     .metric .k { display: block; color: var(--muted); font-size: .7rem; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .06em; }
     .metric .v { font-size: .98rem; font-weight: 700; line-height: 1.25; word-break: break-word; }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .seg button { min-height: 44px; font-weight: 700; }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .seg button[aria-pressed="true"]::before { content: "✓ "; }
+    .role-rows { display: grid; gap: 8px; }
+    .role-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+    .role-row .rk { font-weight: 700; color: var(--ink); font-size: .95rem; }
+    .role-row .rb { font-size: 2rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .role-row .rd { font-size: 1.15rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .role-time { margin-top: 8px; color: #334155; font-size: .95rem; }
+    #roleDiagram { width: 100%; height: auto; display: block; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .shift-result { margin-top: 10px; font-size: 1.05rem; font-weight: 700; color: var(--ink); line-height: 1.4; }
+    .shift-result .hint { display: block; font-weight: 400; font-size: .85rem; color: #475569; }
     .diagram-wrap {
       border: 1px solid var(--line);
       border-radius: 22px;
@@ -303,6 +316,12 @@
       <div class="panel-body">
         <div class="section">
           <h2 data-i18n="hStartLineSetup">Start Line Setup</h2>
+          <span class="hint" data-i18n="lblRole" id="roleLabel">Who are you</span>
+          <div class="seg" role="group" aria-labelledby="roleLabel">
+            <button type="button" data-role="RC" data-i18n="roleRC">RC</button>
+            <button type="button" data-role="Pin" data-i18n="rolePin">Pin</button>
+            <button type="button" data-role="M1" data-i18n="roleM1">Mark 1</button>
+          </div>
           <label style="margin-bottom:8px;"><span data-i18n="lblWindMode">Wind measured from</span>
             <select id="windMode">
               <option value="anchored" data-i18n="optWindAnchored">RC anchored</option>
@@ -382,6 +401,40 @@
         <p data-i18n="subtitleDiagram">Clean briefing schematic with wind, current, and start line only.</p>
       </div>
       <div class="panel-body">
+        <div class="section" id="roleSection">
+          <h2 id="roleTitle">Your results</h2>
+          <div class="role-rows" id="roleResults" aria-live="polite"></div>
+          <div class="role-time" id="roleTime"></div>
+          <svg id="roleDiagram" viewBox="0 0 360 340" role="img" aria-label="Role-oriented schematic"></svg>
+        </div>
+
+        <div class="section" id="shiftSection">
+          <h2 data-i18n="hShift">Move a point</h2>
+          <div class="grid-2">
+            <label><span data-i18n="lblShiftPoint">Point to move</span>
+              <select id="shiftPoint">
+                <option value="Pin" data-i18n="rolePin">Pin</option>
+                <option value="RC" data-i18n="roleRC">RC</option>
+                <option value="M1" data-i18n="roleM1">Mark 1</option>
+              </select>
+            </label>
+            <label><span data-i18n="lblShiftMode">Calculation</span>
+              <select id="shiftMode">
+                <option value="deg" data-i18n="optShiftDeg">Degrees → metres</option>
+                <option value="m" data-i18n="optShiftM">Metres → degrees</option>
+              </select>
+            </label>
+            <label><span id="shiftValueLabel">Rotation (°)</span><input id="shiftValue" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            <label><span data-i18n="lblShiftSense">Direction</span>
+              <select id="shiftSense">
+                <option value="cw" data-i18n="optCw">Clockwise (+)</option>
+                <option value="ccw" data-i18n="optCcw">Counter-clockwise (−)</option>
+              </select>
+            </label>
+          </div>
+          <div class="shift-result" id="shiftResult" aria-live="polite"></div>
+        </div>
+
         <div class="section">
           <div class="diagram-wrap">
             <svg id="diagram" viewBox="0 0 1000 620" role="img" aria-label="Start line schematic"></svg>
@@ -431,6 +484,9 @@
     const TWS_REF = 6;
     const BOAT_CLASSES = ["Optimist", "ILCA 7", "ILCA 6", "ILCA 4", "Dinghy 12", "420", "470", "J70"];
     const LEVEL_MULTIPLIER = { Beginner: 1.25, Intermediate: 1.10, Expert: 1.00 };
+    const ROLES = ["RC", "Pin", "M1"];
+    const ROLE_I18N_KEY = { RC: "roleRC", Pin: "rolePin", M1: "roleM1" };
+    const ROLE_DEFAULT_SHIFT_POINT = { RC: "Pin", Pin: "RC", M1: "M1" };
     const FLEET_LEVEL_I18N_KEY = { Beginner: "optBeginner", Intermediate: "optIntermediate", Expert: "optExpert" };
 
     const I18N = {
@@ -444,6 +500,38 @@
         lblWindMode: "Wind measured from",
         optWindAnchored: "RC anchored",
         optWindDrifting: "Drifting boat",
+        lblRole: "Who are you",
+        roleRC: "RC",
+        rolePin: "Pin",
+        roleM1: "Mark 1",
+        hRoleResults: "Your results",
+        rowM1Course: "Course from line centre",
+        rowRcFromM1: "RC (from the mark)",
+        rowPinFromM1: "Pin (from the mark)",
+        roleTime: "Estimated time to Mark 1",
+        svgYou: "YOU",
+        svgWind: "WIND",
+        svgCurrent: "CURRENT",
+        svgNotToScale: "not to scale",
+        hShift: "Move a point",
+        lblShiftPoint: "Point to move",
+        lblShiftMode: "Calculation",
+        optShiftDeg: "Degrees → metres",
+        optShiftM: "Metres → degrees",
+        lblShiftDeg: "Rotation (°)",
+        lblShiftM: "Distance (m)",
+        lblShiftSense: "Direction",
+        optCw: "Clockwise (+)",
+        optCcw: "Counter-clockwise (−)",
+        ptPin: "the Pin",
+        ptRC: "RC",
+        ptM1: "Mark 1",
+        pivotCenter: "line centre",
+        shiftMoveTpl: "Move {point} {m} m towards {dir}",
+        shiftRotateTpl: "Moving {point} {m} m (towards {dir}) rotates it by {deg}°",
+        shiftBearingTpl: "Bearing from {pivot}: {from} → {to}",
+        shiftTooFar: "Distance too large: maximum {max} m",
+        shiftNote: "Pivot: {pivot} · distance unchanged",
         lblTws: "TWS (kn)",
         lblCurrentSet: "Current Set (to, °)",
         lblCurrentDrift: "Current Drift (kn)",
@@ -558,6 +646,38 @@
         lblWindMode: "Vento misurato da",
         optWindAnchored: "CdR ancorato",
         optWindDrifting: "Barca alla deriva",
+        lblRole: "Chi sei",
+        roleRC: "RC",
+        rolePin: "Pin",
+        roleM1: "Boa 1",
+        hRoleResults: "I tuoi risultati",
+        rowM1Course: "Rotta dal centro linea",
+        rowRcFromM1: "RC (dalla boa)",
+        rowPinFromM1: "Pin (dalla boa)",
+        roleTime: "Tempo stimato alla Boa 1",
+        svgYou: "TU",
+        svgWind: "VENTO",
+        svgCurrent: "CORRENTE",
+        svgNotToScale: "non in scala",
+        hShift: "Spostamento",
+        lblShiftPoint: "Punto da spostare",
+        lblShiftMode: "Calcolo",
+        optShiftDeg: "Gradi → metri",
+        optShiftM: "Metri → gradi",
+        lblShiftDeg: "Rotazione (°)",
+        lblShiftM: "Spostamento (m)",
+        lblShiftSense: "Verso",
+        optCw: "Orario (+)",
+        optCcw: "Antiorario (−)",
+        ptPin: "il Pin",
+        ptRC: "RC",
+        ptM1: "la Boa 1",
+        pivotCenter: "centro linea",
+        shiftMoveTpl: "Sposta {point} di {m} m verso {dir}",
+        shiftRotateTpl: "Spostando {point} di {m} m (verso {dir}) la rotazione è {deg}°",
+        shiftBearingTpl: "Rilevamento da {pivot}: {from} → {to}",
+        shiftTooFar: "Spostamento troppo grande: massimo {max} m",
+        shiftNote: "Perno: {pivot} · distanza invariata",
         lblTws: "TWS (nodi)",
         lblCurrentSet: "Direzione Corrente (verso, °)",
         lblCurrentDrift: "Intensità Corrente (nodi)",
@@ -672,6 +792,38 @@
         lblWindMode: "Vent mesuré depuis",
         optWindAnchored: "Comité au mouillage",
         optWindDrifting: "Bateau à la dérive",
+        lblRole: "Qui êtes-vous",
+        roleRC: "RC",
+        rolePin: "Pin",
+        roleM1: "Bouée 1",
+        hRoleResults: "Vos résultats",
+        rowM1Course: "Cap depuis le centre de ligne",
+        rowRcFromM1: "RC (depuis la bouée)",
+        rowPinFromM1: "Pin (depuis la bouée)",
+        roleTime: "Temps estimé à la bouée 1",
+        svgYou: "VOUS",
+        svgWind: "VENT",
+        svgCurrent: "COURANT",
+        svgNotToScale: "pas à l'échelle",
+        hShift: "Déplacement",
+        lblShiftPoint: "Point à déplacer",
+        lblShiftMode: "Calcul",
+        optShiftDeg: "Degrés → mètres",
+        optShiftM: "Mètres → degrés",
+        lblShiftDeg: "Rotation (°)",
+        lblShiftM: "Déplacement (m)",
+        lblShiftSense: "Sens",
+        optCw: "Horaire (+)",
+        optCcw: "Antihoraire (−)",
+        ptPin: "le Pin",
+        ptRC: "le RC",
+        ptM1: "la bouée 1",
+        pivotCenter: "centre de ligne",
+        shiftMoveTpl: "Déplacez {point} de {m} m vers {dir}",
+        shiftRotateTpl: "En déplaçant {point} de {m} m (vers {dir}), la rotation est de {deg}°",
+        shiftBearingTpl: "Relèvement depuis {pivot} : {from} → {to}",
+        shiftTooFar: "Déplacement trop grand : maximum {max} m",
+        shiftNote: "Pivot : {pivot} · distance inchangée",
         lblTws: "TWS (nœuds)",
         lblCurrentSet: "Direction du Courant (vers, °)",
         lblCurrentDrift: "Intensité du Courant (nœuds)",
@@ -797,6 +949,11 @@
     const DEFAULT_STATE = {
       committeeBoat: { lat: 43.547600, lon: 10.303200 },
       inputs: {
+        role: "RC",
+        shiftPoint: "Pin",
+        shiftMode: "deg",
+        shiftValue: 5,
+        shiftSense: "cw",
         windMode: "anchored",
         twd: 360,
         tws: 12,
@@ -1150,6 +1307,11 @@
       if (!["distance", "time"].includes(i.d1Mode)) i.d1Mode = DEFAULT_STATE.inputs.d1Mode;
       i.useManualLineLength = !!i.useManualLineLength;
       if (!["anchored", "drifting"].includes(i.windMode)) i.windMode = DEFAULT_STATE.inputs.windMode;
+      if (!ROLES.includes(i.role)) i.role = DEFAULT_STATE.inputs.role;
+      if (!ROLES.includes(i.shiftPoint)) i.shiftPoint = DEFAULT_STATE.inputs.shiftPoint;
+      if (!["deg", "m"].includes(i.shiftMode)) i.shiftMode = DEFAULT_STATE.inputs.shiftMode;
+      if (!["cw", "ccw"].includes(i.shiftSense)) i.shiftSense = DEFAULT_STATE.inputs.shiftSense;
+      i.shiftValue = Math.max(0, Number(i.shiftValue || 0));
       i.twd = mod360(Number(i.twd || 0));
       i.tws = Math.max(0, Number(i.tws || 0));
       i.currentSet = mod360(Number(i.currentSet || 0));
@@ -1173,6 +1335,8 @@
     }
 
     function updateConditionalUI() {
+      document.querySelectorAll(".seg button[data-role]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.role === appState.inputs.role)));
+      ui.shiftValueLabel.textContent = t(appState.inputs.shiftMode === "m" ? "lblShiftM" : "lblShiftDeg");
       ui.twdHint.textContent = t(appState.inputs.windMode === "drifting" ? "hintTwdDrifting" : "hintTwd");
       ui.d1NmWrap.style.display = appState.inputs.d1Mode === "distance" ? "" : "none";
       ui.d1TimeWrap.style.display = appState.inputs.d1Mode === "time" ? "" : "none";
@@ -1183,18 +1347,154 @@
       ui.waveDirectionFromDeg.disabled = !appState.advanced.waveEnabled;
     }
 
-    function updateSummary() {
+    // Estimated time to Mark 1 (fleet level x Mark 1 multiplier x wave factor).
+    function estimateTimeToM1() {
       const l = derivedState.line;
       const d1 = derivedState.d1;
-      const r3 = derivedState.rule3;
       const upwind = derivedState.speeds.upwindKn;
-      const correctedRcBearing = appState.inputs.rule3Enabled ? r3.bearingRcCorrectedFromCenter : r3.bearingCbRaw;
       const fleetTimeFactor = LEVEL_MULTIPLIER[appState.inputs.fleetLevel] || 1;
       const mark1TimeMultiplier = Number(appState.advanced.mark1TimeMultiplier || 1);
       const waveTimeFactor = Number(l.waveTimeFactor || 1);
       const combinedTimeFactor = fleetTimeFactor * mark1TimeMultiplier * waveTimeFactor;
       const estimatedTimeToM1RawMin = upwind > 0 ? (d1.d1Nm / upwind) * 60 : null;
       const estimatedTimeToM1Min = estimatedTimeToM1RawMin == null ? null : estimatedTimeToM1RawMin * combinedTimeFactor;
+      return { waveTimeFactor, combinedTimeFactor, estimatedTimeToM1Min };
+    }
+
+    const fmtBrg = (n) => (n == null || Number.isNaN(n)) ? "—" : `${String(Math.round(mod360(n)) % 360).padStart(3, "0")}°`;
+    const fill = (tpl, values) => tpl.replace(/\{(\w+)\}/g, (_, k) => values[k]);
+
+    // Role view: each role sees its own bearings and distances first. Display only, no new formulas
+    // for the line or Mark 1.
+    function updateRoleView() {
+      const l = derivedState.line, m1 = derivedState.mark1, r3 = derivedState.rule3, d1 = derivedState.d1;
+      const role = appState.inputs.role;
+      const nm = (v) => `${fmt(v, 2)} NM`;
+      let rows;
+      if (role === "Pin") {
+        rows = [
+          [t("roleRC"), initialBearingTrue(l.pin, l.cb), `${Math.round(l.lengthM)} m`],
+          [t("roleM1"), initialBearingTrue(l.pin, m1), nm(distanceNm(l.pin, m1))]
+        ];
+      } else if (role === "M1") {
+        rows = [
+          [t("rowM1Course"), r3.bearingCenter, nm(d1.d1Nm)],
+          [t("rowRcFromM1"), initialBearingTrue(m1, l.cb), nm(distanceNm(m1, l.cb))],
+          [t("rowPinFromM1"), initialBearingTrue(m1, l.pin), nm(distanceNm(m1, l.pin))]
+        ];
+      } else {
+        rows = [
+          [t("rolePin"), initialBearingTrue(l.cb, l.pin), `${Math.round(l.lengthM)} m`],
+          [t("roleM1"), r3.bearingCbRaw, nm(distanceNm(l.cb, m1))]
+        ];
+      }
+      ui.roleTitle.textContent = `${t("hRoleResults")} · ${t(ROLE_I18N_KEY[role])}`;
+      ui.roleResults.innerHTML = rows.map(([k, b, d]) =>
+        `<div class="role-row"><span class="rk">${k}</span><span class="rb">${fmtBrg(b)}</span><span class="rd">${d}</span></div>`).join("");
+      const est = estimateTimeToM1().estimatedTimeToM1Min;
+      ui.roleTime.textContent = `${t("roleTime")}: ${est == null ? "—" : Math.round(est)} min`;
+      renderRoleDiagram();
+    }
+
+    // Schematic oriented for the role: RC and Pin look at Mark 1 (Mark 1 up), Mark 1 looks at the line (line up).
+    function renderRoleDiagram() {
+      const l = derivedState.line, m1 = derivedState.mark1, r3 = derivedState.rule3;
+      const role = appState.inputs.role;
+      const upBearing = role === "M1" ? mod360(r3.bearingCenter + 180) : r3.bearingCenter;
+      const scr = (bearing, len, o) => {
+        const a = degToRad(bearing - upBearing);
+        return { x: o.x + Math.sin(a) * len, y: o.y - Math.cos(a) * len };
+      };
+      const toM1 = scr(r3.bearingCenter, 1, { x: 0, y: 0 });
+      const center = { x: 180 - toM1.x * 75, y: 150 - toM1.y * 75 };
+      const rc = scr(initialBearingTrue(l.center, l.cb), 95, center);
+      const pin = scr(initialBearingTrue(l.center, l.pin), 95, center);
+      const mk = scr(r3.bearingCenter, 150, center);
+      const you = ` (${t("svgYou")})`;
+      const label = (pt, text, isYou) => {
+        const dx = pt.x - center.x, dy = pt.y - center.y, len = Math.hypot(dx, dy) || 1;
+        const off = isYou ? 32 : 22; // keep the label clear of the dashed ring
+        const lx = pt.x + dx / len * off, ly = pt.y + dy / len * off + 5;
+        const anchor = Math.abs(dx / len) < 0.3 ? "middle" : dx > 0 ? "start" : "end";
+        return svgText(lx, ly, text + (isYou ? you : ""), `fill="#10212f" font-size="15" font-weight="${isYou ? 800 : 700}" text-anchor="${anchor}"`);
+      };
+      const ring = (pt) => svgCircle(pt.x, pt.y, 17, 'fill="none" stroke="#10212f" stroke-width="2" stroke-dasharray="4 3"');
+      const tri = (pt) => `<polygon points="${pt.x},${pt.y - 11} ${pt.x - 10},${pt.y + 8} ${pt.x + 10},${pt.y + 8}" fill="#0f766e" stroke="#fff" stroke-width="2"></polygon>`;
+      const smallArrow = (x, y, bearing, color) => {
+        const a = mod360(bearing - upBearing);
+        const s = arrowEnd(x, y, -16, a), e = arrowEnd(x, y, 16, a);
+        const h1 = arrowEnd(e.x, e.y, 8, a + 150), h2 = arrowEnd(e.x, e.y, 8, a - 150);
+        return `${svgLine(s.x, s.y, e.x, e.y, `stroke="${color}" stroke-width="3"`)}${svgLine(e.x, e.y, h1.x, h1.y, `stroke="${color}" stroke-width="3"`)}${svgLine(e.x, e.y, h2.x, h2.y, `stroke="${color}" stroke-width="3"`)}`;
+      };
+      const ground = getGroundWind(appState);
+      const drift = Number(appState.inputs.currentDrift || 0);
+      ui.roleDiagram.innerHTML = `
+        ${svgLine(center.x, center.y, mk.x, mk.y, 'stroke="#475569" stroke-width="2" stroke-dasharray="6 6"')}
+        ${svgText((center.x + mk.x) / 2 + 8, (center.y + mk.y) / 2, t("svgNotToScale"), 'fill="#475569" font-size="12"')}
+        ${svgLine(rc.x, rc.y, pin.x, pin.y, 'stroke="#005f73" stroke-width="5" stroke-linecap="round"')}
+        ${svgRect(rc.x - 10, rc.y - 10, 20, 20, 'fill="#7c2d12" stroke="#fff" stroke-width="2"')}
+        ${svgCircle(pin.x, pin.y, 10, 'fill="#1d4ed8" stroke="#fff" stroke-width="2"')}
+        ${tri(mk)}
+        ${role === "RC" ? ring(rc) : role === "Pin" ? ring(pin) : ring(mk)}
+        ${label(rc, "RC", role === "RC")}
+        ${label(pin, "Pin", role === "Pin")}
+        ${label(mk, t("roleM1"), role === "M1")}
+        ${svgLine(10, 290, 350, 290, 'stroke="#d5e1ea" stroke-width="1"')}
+        ${smallArrow(40, 316, mod360(ground.twd + 180), "#111827")}
+        ${svgText(64, 321, t("svgWind"), 'fill="#10212f" font-size="13" font-weight="700"')}
+        ${drift > 0 ? smallArrow(170, 316, Number(appState.inputs.currentSet), "#1d4ed8") : svgCircle(170, 316, 4, 'fill="#1d4ed8"')}
+        ${svgText(194, 321, `${t("svgCurrent")}${drift > 0 ? "" : " 0"}`, 'fill="#10212f" font-size="13" font-weight="700"')}
+        ${smallArrow(312, 316, 0, "#334155")}
+        ${svgText(334, 321, "N", 'fill="#10212f" font-size="14" font-weight="800"')}
+      `;
+    }
+
+    // Moving a point by a rotation around a fixed pivot, keeping its distance from the pivot:
+    // Pin around RC, RC around Pin (d = line length), Mark 1 around the line centre (d = D1).
+    // Displacement = chord 2·d·sin(X/2), heading = bearing ± (90° + X/2).
+    function computeShift(state, line, d1, rule3) {
+      const i = state.inputs;
+      let pivot, d, bearing;
+      if (i.shiftPoint === "RC") { pivot = "Pin"; d = line.lengthM; bearing = initialBearingTrue(line.pin, line.cb); }
+      else if (i.shiftPoint === "M1") { pivot = "center"; d = d1.d1M; bearing = rule3.bearingCenter; }
+      else { pivot = "RC"; d = line.lengthM; bearing = initialBearingTrue(line.cb, line.pin); }
+      const sign = i.shiftSense === "ccw" ? -1 : 1;
+      let deg, meters, tooFar = false;
+      if (i.shiftMode === "m") {
+        meters = Number(i.shiftValue);
+        if (meters > 2 * d) { tooFar = true; meters = 2 * d; }
+        deg = radToDeg(2 * Math.asin(meters / (2 * d)));
+      } else {
+        deg = clamp(Number(i.shiftValue), 0, 180);
+        meters = 2 * d * Math.sin(degToRad(deg) / 2);
+      }
+      return {
+        pivot, d, bearing, deg, meters, tooFar,
+        moveHeading: mod360(bearing + sign * (90 + deg / 2)),
+        newBearing: mod360(bearing + sign * deg)
+      };
+    }
+
+    function updateShift() {
+      const sh = computeShift(appState, derivedState.line, derivedState.d1, derivedState.rule3);
+      const pointName = t({ Pin: "ptPin", RC: "ptRC", M1: "ptM1" }[appState.inputs.shiftPoint]);
+      const pivotName = sh.pivot === "center" ? t("pivotCenter") : sh.pivot;
+      const main = appState.inputs.shiftMode === "m"
+        ? fill(t("shiftRotateTpl"), { point: pointName, m: Math.round(sh.meters), dir: fmtBrg(sh.moveHeading), deg: fmt(sh.deg, 1) })
+        : fill(t("shiftMoveTpl"), { point: pointName, m: Math.round(sh.meters), dir: fmtBrg(sh.moveHeading) });
+      const brg = fill(t("shiftBearingTpl"), { pivot: pivotName, from: fmtBrg(sh.bearing), to: fmtBrg(sh.newBearing) });
+      const note = fill(t("shiftNote"), { pivot: pivotName });
+      const warn = sh.tooFar ? `<span class="hint">⚠ ${fill(t("shiftTooFar"), { max: Math.round(2 * sh.d) })}</span>` : "";
+      ui.shiftResult.innerHTML = `${main}<span class="hint">${brg}</span><span class="hint">${note}</span>${warn}`;
+    }
+
+    function updateSummary() {
+      const l = derivedState.line;
+      const d1 = derivedState.d1;
+      const r3 = derivedState.rule3;
+      const upwind = derivedState.speeds.upwindKn;
+      const correctedRcBearing = appState.inputs.rule3Enabled ? r3.bearingRcCorrectedFromCenter : r3.bearingCbRaw;
+      const { waveTimeFactor, combinedTimeFactor, estimatedTimeToM1Min } = estimateTimeToM1();
 
       const sideKey = r3.side === "left" ? "sideLeft" : r3.side === "right" ? "sideRight" : "sideCenterline";
 
@@ -1398,6 +1698,10 @@
       const i = appState.inputs;
       const a = appState.advanced;
       setField("windMode", i.windMode);
+      setField("shiftPoint", i.shiftPoint);
+      setField("shiftMode", i.shiftMode);
+      setField("shiftValue", i.shiftValue);
+      setField("shiftSense", i.shiftSense);
       setField("twd", i.twd);
       setField("tws", i.tws);
       setField("currentSet", i.currentSet);
@@ -1434,6 +1738,8 @@
       updatePointsTable();
       updateDiagramStats();
       renderDiagram();
+      updateRoleView();
+      updateShift();
       if (statusMsg) setStatus(statusMsg);
     }
 
@@ -1441,7 +1747,7 @@
       [
         ["twd", "twd"], ["tws", "tws"], ["currentSet", "currentSet"], ["currentDrift", "currentDrift"],
         ["participants", "participants"], ["d1Nm", "d1Nm"], ["targetTimeUpwindMin", "targetTimeUpwindMin"],
-        ["lineLengthOverrideM", "lineLengthOverrideM"]
+        ["lineLengthOverrideM", "lineLengthOverrideM"], ["shiftValue", "shiftValue"]
       ].forEach(([id, key]) => {
         ui[id].addEventListener("input", () => {
           if (ui[id].value === "") return;
@@ -1458,7 +1764,13 @@
         recomputeAndRender();
       });
 
-      [["windMode", "windMode"], ["boatClass", "boatClass"], ["fleetLevel", "fleetLevel"], ["d1Mode", "d1Mode"]]
+      document.querySelectorAll(".seg button[data-role]").forEach((b) => b.addEventListener("click", () => {
+        appState.inputs.role = b.dataset.role;
+        appState.inputs.shiftPoint = ROLE_DEFAULT_SHIFT_POINT[b.dataset.role];
+        recomputeAndRender();
+      }));
+
+      [["shiftPoint", "shiftPoint"], ["shiftMode", "shiftMode"], ["shiftSense", "shiftSense"], ["windMode", "windMode"], ["boatClass", "boatClass"], ["fleetLevel", "fleetLevel"], ["d1Mode", "d1Mode"]]
         .forEach(([id, key]) => ui[id].addEventListener("change", () => {
           appState.inputs[key] = ui[id].value;
           recomputeAndRender();
@@ -1507,6 +1819,7 @@
 
     function cacheUI() {
       [
+        "roleTitle", "roleResults", "roleTime", "roleDiagram", "shiftPoint", "shiftMode", "shiftValue", "shiftValueLabel", "shiftSense", "shiftResult",
         "windMode", "twdHint", "twd", "tws", "currentSet", "currentDrift", "boatClass", "participants", "fleetLevel", "d1Mode", "d1Nm", "targetTimeUpwindMin",
         "useManualLineLength", "lineLengthOverrideM", "lineLengthOverrideNm", "rule3Enabled",
         "basePaddingM", "kWave", "lineClampMinM", "lineClampMaxM", "deltaLineClampDeg",
