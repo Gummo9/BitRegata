@@ -278,12 +278,12 @@
         <div class="section">
           <h2 data-i18n="hStartLineSetup">Start Line Setup</h2>
           <div class="grid-2">
-            <label><span data-i18n="lblTwd">TWD (°, from)</span><input id="twd" type="number" min="0" max="359" step="1"></label>
-            <label><span data-i18n="lblTws">TWS (kn)</span><input id="tws" type="number" min="0" step="0.1"></label>
-            <label><span data-i18n="lblCurrentSet">Current Set (to, °)</span><input id="currentSet" type="number" min="0" max="359" step="1"></label>
-            <label><span data-i18n="lblCurrentDrift">Current Drift (kn)</span><input id="currentDrift" type="number" min="0" step="0.1"></label>
+            <label><span data-i18n="lblTwd">TWD (°, from)</span><input id="twd" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
+            <label><span data-i18n="lblTws">TWS (kn)</span><input id="tws" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            <label><span data-i18n="lblCurrentSet">Current Set (to, °)</span><input id="currentSet" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
+            <label><span data-i18n="lblCurrentDrift">Current Drift (kn)</span><input id="currentDrift" type="number" inputmode="decimal" min="0" step="0.1"></label>
             <label><span data-i18n="lblClass">Class</span><select id="boatClass"></select></label>
-            <label><span data-i18n="lblParticipants">Boats (N)</span><input id="participants" type="number" min="1" step="1"></label>
+            <label><span data-i18n="lblParticipants">Boats (N)</span><input id="participants" type="number" inputmode="numeric" min="1" step="1"></label>
             <label><span data-i18n="lblFleetLevel">Fleet Skill Level</span>
               <select id="fleetLevel">
                 <option value="Beginner" data-i18n="optBeginner">Beginner</option>
@@ -297,14 +297,14 @@
                 <option value="time" data-i18n="optTimeInput">Upwind Time Input (min)</option>
               </select>
             </label>
-            <label id="d1NmWrap"><span data-i18n="lblD1Nm">Mark 1 Distance (NM)</span><input id="d1Nm" type="number" min="0.01" step="0.01"></label>
-            <label id="d1TimeWrap"><span data-i18n="lblTargetTime">Target Upwind Time (min)</span><input id="targetTimeUpwindMin" type="number" min="1" step="0.1"></label>
+            <label id="d1NmWrap"><span data-i18n="lblD1Nm">Mark 1 Distance (NM)</span><input id="d1Nm" type="number" inputmode="decimal" min="0.01" step="0.01"></label>
+            <label id="d1TimeWrap"><span data-i18n="lblTargetTime">Target Upwind Time (min)</span><input id="targetTimeUpwindMin" type="number" inputmode="decimal" min="1" step="0.1"></label>
           </div>
           <div class="grid-2" style="margin-top:8px;">
             <label class="inline"><input id="useManualLineLength" type="checkbox"> <span data-i18n="lblManualOverride">Manual Line Length Override</span></label>
             <label class="inline"><input id="rule3Enabled" type="checkbox"> <span data-i18n="lblRule3Enabled">Rule 3 Correction (Mark 1)</span></label>
-            <label><span data-i18n="lblLineLengthM">Line Length (m)</span><input id="lineLengthOverrideM" type="number" min="1" step="1"></label>
-            <label><span data-i18n="lblLineLengthNm">Line Length (NM)</span><input id="lineLengthOverrideNm" type="number" min="0.001" step="0.001"></label>
+            <label><span data-i18n="lblLineLengthM">Line Length (m)</span><input id="lineLengthOverrideM" type="number" inputmode="numeric" min="1" step="1"></label>
+            <label><span data-i18n="lblLineLengthNm">Line Length (NM)</span><input id="lineLengthOverrideNm" type="number" inputmode="decimal" min="0.001" step="0.001"></label>
           </div>
         </div>
 
@@ -313,14 +313,14 @@
           <div class="grid-2">
             <label class="inline"><input id="waveEnabled" type="checkbox"> <span data-i18n="lblWaveEnabled">Enable Wave Correction</span></label>
             <div></div>
-            <label><span data-i18n="lblBasePadding">Base Padding (m)</span><input id="basePaddingM" type="number" min="0" step="1"></label>
-            <label><span data-i18n="lblKWave">Wave Factor (k_wave)</span><input id="kWave" type="number" min="0" step="0.1"></label>
-            <label><span data-i18n="lblClampMin">Min Line Length Clamp (m)</span><input id="lineClampMinM" type="number" min="1" step="1"></label>
-            <label><span data-i18n="lblClampMax">Max Line Length Clamp (m)</span><input id="lineClampMaxM" type="number" min="1" step="1"></label>
-            <label><span data-i18n="lblDeltaClamp">Max Total Line Delta Clamp (Current + Waves, °)</span><input id="deltaLineClampDeg" type="number" min="0" step="0.1"></label>
-            <label><span data-i18n="lblMark1TimeMultiplier">Mark 1 Time Multiplier</span><input id="mark1TimeMultiplier" type="number" min="0.1" step="0.05"></label>
-            <label><span data-i18n="lblWaveHeight">Wave Height (m)</span><input id="waveHeightM" type="number" min="0" step="0.1"></label>
-            <label><span data-i18n="lblWaveDirection">Wave Direction (from, °)</span><input id="waveDirectionFromDeg" type="number" min="0" max="359" step="1"></label>
+            <label><span data-i18n="lblBasePadding">Base Padding (m)</span><input id="basePaddingM" type="number" inputmode="numeric" min="0" step="1"></label>
+            <label><span data-i18n="lblKWave">Wave Factor (k_wave)</span><input id="kWave" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            <label><span data-i18n="lblClampMin">Min Line Length Clamp (m)</span><input id="lineClampMinM" type="number" inputmode="numeric" min="1" step="1"></label>
+            <label><span data-i18n="lblClampMax">Max Line Length Clamp (m)</span><input id="lineClampMaxM" type="number" inputmode="numeric" min="1" step="1"></label>
+            <label><span data-i18n="lblDeltaClamp">Max Total Line Delta Clamp (Current + Waves, °)</span><input id="deltaLineClampDeg" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            <label><span data-i18n="lblMark1TimeMultiplier">Mark 1 Time Multiplier</span><input id="mark1TimeMultiplier" type="number" inputmode="decimal" min="0.1" step="0.05"></label>
+            <label><span data-i18n="lblWaveHeight">Wave Height (m)</span><input id="waveHeightM" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            <label><span data-i18n="lblWaveDirection">Wave Direction (from, °)</span><input id="waveDirectionFromDeg" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
           </div>
           <div class="hint" data-i18n="hintAdvanced" style="margin-top:8px;">The start line is computed from RC (Race Committee) to Pin End (bearing RC→Pin). Total line correction = current + waves. Current Set is a TO direction; Wave Direction is a FROM direction.</div>
         </div>
@@ -1271,33 +1271,40 @@
       svg.innerHTML = html;
     }
 
+    // Never rewrite the number field being edited: partial input like "12." or an empty
+    // field would be normalized under the user's cursor. It is normalized on blur instead.
+    function setField(id, value) {
+      if (document.activeElement === ui[id] && ui[id].type === "number") return;
+      ui[id].value = value;
+    }
+
     function syncFormFromState() {
       const i = appState.inputs;
       const a = appState.advanced;
-      ui.twd.value = i.twd;
-      ui.tws.value = i.tws;
-      ui.currentSet.value = i.currentSet;
-      ui.currentDrift.value = i.currentDrift;
-      ui.boatClass.value = i.boatClass;
-      ui.participants.value = i.participants;
-      ui.fleetLevel.value = i.fleetLevel;
-      ui.d1Mode.value = i.d1Mode;
-      ui.d1Nm.value = i.d1Nm;
-      ui.targetTimeUpwindMin.value = i.targetTimeUpwindMin;
+      setField("twd", i.twd);
+      setField("tws", i.tws);
+      setField("currentSet", i.currentSet);
+      setField("currentDrift", i.currentDrift);
+      setField("boatClass", i.boatClass);
+      setField("participants", i.participants);
+      setField("fleetLevel", i.fleetLevel);
+      setField("d1Mode", i.d1Mode);
+      setField("d1Nm", i.d1Nm);
+      setField("targetTimeUpwindMin", i.targetTimeUpwindMin);
       ui.useManualLineLength.checked = i.useManualLineLength;
-      ui.lineLengthOverrideM.value = Number(i.lineLengthOverrideM).toFixed(1);
-      ui.lineLengthOverrideNm.value = Number(i.lineLengthOverrideNm).toFixed(3);
+      setField("lineLengthOverrideM", Number(i.lineLengthOverrideM).toFixed(1));
+      setField("lineLengthOverrideNm", Number(i.lineLengthOverrideNm).toFixed(3));
       ui.rule3Enabled.checked = i.rule3Enabled;
 
-      ui.basePaddingM.value = a.basePaddingM;
-      ui.kWave.value = a.kWave;
-      ui.lineClampMinM.value = a.lineClampMinM;
-      ui.lineClampMaxM.value = a.lineClampMaxM;
-      ui.deltaLineClampDeg.value = a.deltaLineClampDeg;
-      ui.mark1TimeMultiplier.value = Number(a.mark1TimeMultiplier).toFixed(2);
+      setField("basePaddingM", a.basePaddingM);
+      setField("kWave", a.kWave);
+      setField("lineClampMinM", a.lineClampMinM);
+      setField("lineClampMaxM", a.lineClampMaxM);
+      setField("deltaLineClampDeg", a.deltaLineClampDeg);
+      setField("mark1TimeMultiplier", Number(a.mark1TimeMultiplier).toFixed(2));
       ui.waveEnabled.checked = !!a.waveEnabled;
-      ui.waveHeightM.value = Number(a.waveHeightM).toFixed(1);
-      ui.waveDirectionFromDeg.value = Math.round(mod360(a.waveDirectionFromDeg));
+      setField("waveHeightM", Number(a.waveHeightM).toFixed(1));
+      setField("waveDirectionFromDeg", Math.round(mod360(a.waveDirectionFromDeg)));
     }
 
     function recomputeAndRender(statusMsg) {
@@ -1319,6 +1326,7 @@
         ["lineLengthOverrideM", "lineLengthOverrideM"]
       ].forEach(([id, key]) => {
         ui[id].addEventListener("input", () => {
+          if (ui[id].value === "") return;
           appState.inputs[key] = Number(ui[id].value);
           if (id === "lineLengthOverrideM") appState.inputs.lineLengthOverrideNm = Number(ui[id].value) * M_TO_NM;
           recomputeAndRender();
@@ -1326,6 +1334,7 @@
       });
 
       ui.lineLengthOverrideNm.addEventListener("input", () => {
+        if (ui.lineLengthOverrideNm.value === "") return;
         appState.inputs.lineLengthOverrideNm = Number(ui.lineLengthOverrideNm.value);
         appState.inputs.lineLengthOverrideM = appState.inputs.lineLengthOverrideNm * NM_TO_M;
         recomputeAndRender();
@@ -1350,9 +1359,15 @@
 
       [["basePaddingM", "basePaddingM"], ["kWave", "kWave"], ["lineClampMinM", "lineClampMinM"], ["lineClampMaxM", "lineClampMaxM"], ["deltaLineClampDeg", "deltaLineClampDeg"], ["mark1TimeMultiplier", "mark1TimeMultiplier"], ["waveHeightM", "waveHeightM"], ["waveDirectionFromDeg", "waveDirectionFromDeg"]]
         .forEach(([id, key]) => ui[id].addEventListener("input", () => {
+          if (ui[id].value === "") return;
           appState.advanced[key] = Number(ui[id].value);
           recomputeAndRender();
         }));
+
+      // On leaving a number field, show the normalized value (or the last valid one if left empty).
+      document.querySelectorAll('input[type="number"]').forEach((el) => {
+        el.addEventListener("blur", () => recomputeAndRender());
+      });
 
       ui.recomputeAll.addEventListener("click", () => {
         recomputeAndRender(t("statusRecompute"));
