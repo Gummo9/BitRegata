@@ -15,16 +15,32 @@ The whole app is a single file, `index.html`, with no external dependencies.
 
 ## Using it on a phone
 
-1. Choose who you are: **RC**, **Pin** or **Mark 1** (always visible at the top).
-2. Fill in the input data, then collapse the section: a one-line summary of the inputs stays visible.
-3. Read your results in large type, with the schematic oriented for you:
+The app is mobile first: one column and a tab bar at the bottom with three pages.
+Data, the active page and the open/closed sections are kept when the app is closed and reopened.
+
+### Line
+
+1. Choose who you are: **RC**, **Pin** or **Mark 1**.
+2. **Wind and current**: wind measurement mode, TWD, TWS, current. Collapse it and a one-line summary stays visible.
+3. Your results in large type, with the schematic oriented for you:
    - **RC**: bearing and length to the Pin, bearing and distance to Mark 1; Mark 1 at the top, RC on the right
    - **Pin**: bearing and length to RC, bearing and distance to Mark 1; same orientation as RC
    - **Mark 1**: course and distance from the line centre, bearings back to RC and Pin to check the position; the line at the top
-4. **Move a point** (collapsed): rotate the Pin around RC, RC around the Pin, or Mark 1 around the line centre,
+4. **Fleet and line length** (collapsed): class, boats, level, manual line length.
+5. **Move a point** (collapsed): rotate the Pin around RC, RC around the Pin, or Mark 1 around the line centre,
    keeping the distance from the pivot. Degrees -> metres gives the distance to move (chord `2·d·sin(X/2)`) and the
    heading to move on; metres -> degrees gives the resulting rotation.
-5. **Calculation details** and **advanced settings** are collapsed on phones. Which sections are open is remembered.
+
+### Upwind
+
+How long to make the upwind leg: Mark 1 distance in large type (NM and metres), estimated time and target time as
+bars, estimated upwind speed and a simple schematic. Enter the distance directly, or a target time from which the
+distance is computed at the estimated speed. Class, TWS and fleet level come from the Line page.
+
+### Details
+
+Language, calculation details (full diagram, all values, bearings table, Rule 3 switch), advanced settings,
+recompute and reset.
 
 ## Run Locally
 
