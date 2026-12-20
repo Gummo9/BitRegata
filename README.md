@@ -8,10 +8,23 @@ It focuses on:
 - Wind / current / wave visual schematic (no map)
 - Mark 1 bearings and Rule 3 correction (numeric output)
 - Estimated time to Mark 1 (fleet level factor + advanced multiplier + wave factor)
+- A view for each role (RC, Pin, Mark 1) with its own oriented schematic
+- Point displacement: how many metres to move a point for a given rotation, and the reverse
 
 The whole app is a single file, `index.html`, with no external dependencies.
-It works on phones: one column, the diagram and main values right after the
-basic inputs, and the advanced settings collapsed.
+
+## Using it on a phone
+
+1. Choose who you are: **RC**, **Pin** or **Mark 1** (always visible at the top).
+2. Fill in the input data, then collapse the section: a one-line summary of the inputs stays visible.
+3. Read your results in large type, with the schematic oriented for you:
+   - **RC**: bearing and length to the Pin, bearing and distance to Mark 1; Mark 1 at the top, RC on the right
+   - **Pin**: bearing and length to RC, bearing and distance to Mark 1; same orientation as RC
+   - **Mark 1**: course and distance from the line centre, bearings back to RC and Pin to check the position; the line at the top
+4. **Move a point** (collapsed): rotate the Pin around RC, RC around the Pin, or Mark 1 around the line centre,
+   keeping the distance from the pivot. Degrees -> metres gives the distance to move (chord `2·d·sin(X/2)`) and the
+   heading to move on; metres -> degrees gives the resulting rotation.
+5. **Calculation details** and **advanced settings** are collapsed on phones. Which sections are open is remembered.
 
 ## Run Locally
 
@@ -34,8 +47,8 @@ Your app will be available at:
 
 ## Notes
 
-- All bearings are true (0-359)
-- TWD is entered as wind direction **from**
+- All bearings are true (0-359); results show whole degrees with three digits (005°), metres as integers, NM with 2 decimals
+- TWD is entered as wind direction **from**; decimals are allowed
 - Wind measurement mode:
   - **RC anchored** (default): TWD/TWS are the wind over the ground
   - **Drifting boat**: TWD/TWS are measured on a boat carried by the current; the ground wind is measured wind + current
@@ -46,6 +59,6 @@ Your app will be available at:
 - Total start-line correction is computed as **current correction + wave correction**
 - The diagram is schematic (not chart scale)
 - RC = Race Committee (formerly CB / Committee Boat)
-- `Bearing from RC corrected` is the bearing to follow from RC to lay Mark 1: center-line bearing minus the Rule 3 parallax correction
+- `Bearing from RC to Mark 1` in the role view is the geometric bearing; `Bearing from RC corrected` in the details is the bearing to follow from RC to lay Mark 1: center-line bearing minus the Rule 3 parallax correction
 - `Mark 1 Time Multiplier` affects only estimated time to Mark 1 (it does not move Mark 1)
-- Inputs and advanced settings are saved in the browser (`localStorage`) and restored on reopening; `Reset Defaults` clears them but keeps the language
+- Inputs and advanced settings are saved in the browser (`localStorage`) and restored on reopening; `Reset Defaults` clears them but keeps the language and the open/closed sections
