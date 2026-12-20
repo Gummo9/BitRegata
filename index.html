@@ -314,7 +314,6 @@
             <label class="inline"><input id="waveEnabled" type="checkbox"> <span data-i18n="lblWaveEnabled">Enable Wave Correction</span></label>
             <div></div>
             <label><span data-i18n="lblBasePadding">Base Padding (m)</span><input id="basePaddingM" type="number" min="0" step="1"></label>
-            <label><span data-i18n="lblKCurrent">Current Factor (k_current)</span><input id="kCurrent" type="number" min="0" step="0.1"></label>
             <label><span data-i18n="lblKWave">Wave Factor (k_wave)</span><input id="kWave" type="number" min="0" step="0.1"></label>
             <label><span data-i18n="lblClampMin">Min Line Length Clamp (m)</span><input id="lineClampMinM" type="number" min="1" step="1"></label>
             <label><span data-i18n="lblClampMax">Max Line Length Clamp (m)</span><input id="lineClampMaxM" type="number" min="1" step="1"></label>
@@ -425,7 +424,6 @@
         hAdvanced: "Advanced Line Settings",
         lblWaveEnabled: "Enable Wave Correction",
         lblBasePadding: "Base Padding (m)",
-        lblKCurrent: "Current Factor (k_current)",
         lblKWave: "Wave Factor (k_wave)",
         lblClampMin: "Min Line Length Clamp (m)",
         lblClampMax: "Max Line Length Clamp (m)",
@@ -535,7 +533,6 @@
         hAdvanced: "Impostazioni Avanzate Linea",
         lblWaveEnabled: "Abilita Correzione Onde",
         lblBasePadding: "Margine Base (m)",
-        lblKCurrent: "Fattore Corrente (k_current)",
         lblKWave: "Fattore Onde (k_wave)",
         lblClampMin: "Lunghezza Minima Linea (m)",
         lblClampMax: "Lunghezza Massima Linea (m)",
@@ -645,7 +642,6 @@
         hAdvanced: "Paramètres Avancés de la Ligne",
         lblWaveEnabled: "Activer la Correction des Vagues",
         lblBasePadding: "Marge de Base (m)",
-        lblKCurrent: "Facteur Courant (k_current)",
         lblKWave: "Facteur Vagues (k_wave)",
         lblClampMin: "Longueur Minimale de Ligne (m)",
         lblClampMax: "Longueur Maximale de Ligne (m)",
@@ -764,7 +760,6 @@
         basePaddingM: 20,
         lineClampMinM: 60,
         lineClampMaxM: 600,
-        kCurrent: 8,
         kWave: 2.5,
         deltaLineClampDeg: 8,
         mark1TimeMultiplier: 1,
@@ -1054,7 +1049,6 @@
       i.rule3Enabled = !!i.rule3Enabled;
 
       a.basePaddingM = Math.max(0, Number(a.basePaddingM || 0));
-      a.kCurrent = Math.max(0, Number(a.kCurrent || 0));
       a.kWave = Math.max(0, Number(a.kWave || 0));
       a.lineClampMinM = Math.max(1, Number(a.lineClampMinM || 1));
       a.lineClampMaxM = Math.max(a.lineClampMinM, Number(a.lineClampMaxM || a.lineClampMinM));
@@ -1296,7 +1290,6 @@
       ui.rule3Enabled.checked = i.rule3Enabled;
 
       ui.basePaddingM.value = a.basePaddingM;
-      ui.kCurrent.value = a.kCurrent;
       ui.kWave.value = a.kWave;
       ui.lineClampMinM.value = a.lineClampMinM;
       ui.lineClampMaxM.value = a.lineClampMaxM;
@@ -1355,7 +1348,7 @@
         recomputeAndRender();
       });
 
-      [["basePaddingM", "basePaddingM"], ["kCurrent", "kCurrent"], ["kWave", "kWave"], ["lineClampMinM", "lineClampMinM"], ["lineClampMaxM", "lineClampMaxM"], ["deltaLineClampDeg", "deltaLineClampDeg"], ["mark1TimeMultiplier", "mark1TimeMultiplier"], ["waveHeightM", "waveHeightM"], ["waveDirectionFromDeg", "waveDirectionFromDeg"]]
+      [["basePaddingM", "basePaddingM"], ["kWave", "kWave"], ["lineClampMinM", "lineClampMinM"], ["lineClampMaxM", "lineClampMaxM"], ["deltaLineClampDeg", "deltaLineClampDeg"], ["mark1TimeMultiplier", "mark1TimeMultiplier"], ["waveHeightM", "waveHeightM"], ["waveDirectionFromDeg", "waveDirectionFromDeg"]]
         .forEach(([id, key]) => ui[id].addEventListener("input", () => {
           appState.advanced[key] = Number(ui[id].value);
           recomputeAndRender();
@@ -1382,7 +1375,7 @@
       [
         "twd", "tws", "currentSet", "currentDrift", "boatClass", "participants", "fleetLevel", "d1Mode", "d1Nm", "targetTimeUpwindMin",
         "useManualLineLength", "lineLengthOverrideM", "lineLengthOverrideNm", "rule3Enabled",
-        "basePaddingM", "kCurrent", "kWave", "lineClampMinM", "lineClampMaxM", "deltaLineClampDeg",
+        "basePaddingM", "kWave", "lineClampMinM", "lineClampMaxM", "deltaLineClampDeg",
         "mark1TimeMultiplier", "waveEnabled", "waveHeightM", "waveDirectionFromDeg",
         "recomputeAll", "resetDefaults", "appStatus", "d1NmWrap", "d1TimeWrap",
         "summaryGrid", "rule3Summary", "pointsTable", "diagram", "diagramStats", "langSelect"
