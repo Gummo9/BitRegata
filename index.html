@@ -98,9 +98,15 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,.75);
     }
     .section h2 { margin: 0 0 10px; font-size: 1rem; letter-spacing: -0.02em; }
-    details.section > summary { list-style: none; cursor: pointer; }
+    details.section > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
     details.section > summary::-webkit-details-marker { display: none; }
     details.section:not([open]) > summary h2 { margin-bottom: 0; }
+    details.section > summary h2::before { content: "▸ "; color: var(--muted); }
+    details.section[open] > summary h2::before { content: "▾ "; }
+    .sum-line { display: none; margin-top: 4px; font-size: .85rem; font-weight: 600; color: #475569; }
+    details.section:not([open]) > summary .sum-line { display: block; }
+    .details-group > .section { border: 0; padding: 0; box-shadow: none; background: none; margin-top: 14px; }
+    .role-bar .seg { margin-bottom: 0; }
     .grid-2, .grid-3 {
       display: grid;
       grid-template-columns: 1fr;
@@ -271,8 +277,12 @@
     @media (max-width: 980px) {
       /* 16px avoids iOS Safari zooming the page on focus. */
       input[type="number"], select { font-size: 16px; }
-      details.section > summary h2::before { content: "▸ "; color: var(--muted); }
-      details.section[open] > summary h2::before { content: "▾ "; }
+      /* Tighter spacing on phones: more width for the schematic. */
+      .app { padding: 6px; gap: 8px; }
+      .panel-body { padding: 10px; gap: 10px; }
+      .section { padding: 12px; }
+      .panel-header { padding: 12px 14px 10px; }
+      .panel-header p, .panel-diagram > .panel-header { display: none; }
     }
     @media (min-width: 981px) {
       .app {
@@ -315,14 +325,16 @@
         <p data-i18n="subtitleMain">Start-line only: RC (Race Committee), Pin End, and Mark 1. No map, only a bearing diagram.</p>
       </div>
       <div class="panel-body">
-        <div class="section">
-          <h2 data-i18n="hStartLineSetup">Start Line Setup</h2>
+        <div class="role-bar">
           <span class="hint" data-i18n="lblRole" id="roleLabel">Who are you</span>
           <div class="seg" role="group" aria-labelledby="roleLabel">
             <button type="button" data-role="RC" data-i18n="roleRC">RC</button>
             <button type="button" data-role="Pin" data-i18n="rolePin">Pin</button>
             <button type="button" data-role="M1" data-i18n="roleM1">Mark 1</button>
           </div>
+        </div>
+        <details class="section" id="dataSection" open>
+          <summary><h2 data-i18n="hStartLineSetup">Start Line Setup</h2><span class="sum-line" id="dataSummary"></span></summary>
           <label style="margin-bottom:8px;"><span data-i18n="lblWindMode">Wind measured from</span>
             <select id="windMode">
               <option value="anchored" data-i18n="optWindAnchored">RC anchored</option>
@@ -358,7 +370,7 @@
             <label><span data-i18n="lblLineLengthM">Line Length (m)</span><input id="lineLengthOverrideM" type="number" inputmode="numeric" min="1" step="1"></label>
             <label><span data-i18n="lblLineLengthNm">Line Length (NM)</span><input id="lineLengthOverrideNm" type="number" inputmode="decimal" min="0.001" step="0.001"></label>
           </div>
-        </div>
+        </details>
       </div>
     </section>
 
@@ -409,8 +421,8 @@
           <svg id="roleDiagram" viewBox="0 0 360 340" role="img" aria-label="Role-oriented schematic"></svg>
         </div>
 
-        <div class="section" id="shiftSection">
-          <h2 data-i18n="hShift">Move a point</h2>
+        <details class="section" id="shiftSection">
+          <summary><h2 data-i18n="hShift">Move a point</h2></summary>
           <div class="grid-2">
             <label><span data-i18n="lblShiftPoint">Point to move</span>
               <select id="shiftPoint">
@@ -434,8 +446,10 @@
             </label>
           </div>
           <div class="shift-result" id="shiftResult" aria-live="polite"></div>
-        </div>
+        </details>
 
+        <details class="section details-group" id="detailsSection">
+          <summary><h2 data-i18n="hDetails">Calculation details</h2></summary>
         <div class="section">
           <div class="diagram-wrap">
             <svg id="diagram" viewBox="0 0 1000 620" role="img" aria-label="Start line schematic"></svg>
@@ -474,6 +488,7 @@
             </table>
           </div>
         </div>
+        </details>
       </div>
     </section>
   </div>
@@ -552,6 +567,7 @@
         lblLineLengthM: "Line Length (m)",
         lblLineLengthNm: "Line Length (NM)",
         hAdvanced: "Advanced Line Settings",
+        hDetails: "Calculation details",
         lblWaveEnabled: "Enable Wave Correction",
         lblBasePadding: "Base Padding (m)",
         lblKWave: "Wave Factor (k_wave)",
@@ -698,6 +714,7 @@
         lblLineLengthM: "Lunghezza Linea (m)",
         lblLineLengthNm: "Lunghezza Linea (NM)",
         hAdvanced: "Impostazioni Avanzate Linea",
+        hDetails: "Dettagli di calcolo",
         lblWaveEnabled: "Abilita Correzione Onde",
         lblBasePadding: "Margine Base (m)",
         lblKWave: "Fattore Onde (k_wave)",
@@ -844,6 +861,7 @@
         lblLineLengthM: "Longueur de Ligne (m)",
         lblLineLengthNm: "Longueur de Ligne (NM)",
         hAdvanced: "Paramètres Avancés de la Ligne",
+        hDetails: "Détails du calcul",
         lblWaveEnabled: "Activer la Correction des Vagues",
         lblBasePadding: "Marge de Base (m)",
         lblKWave: "Facteur Vagues (k_wave)",
@@ -1300,6 +1318,32 @@
       try { localStorage.removeItem(STATE_STORAGE_KEY); } catch (e) { /* storage unavailable */ }
     }
 
+    // Open/closed state of the collapsible sections, remembered separately from the data.
+    // Defaults: input data open; displacement closed; details and advanced open only on desktop.
+    const UI_STORAGE_KEY = "bitregata_ui_v1";
+    function restoreSections() {
+      const desktop = window.matchMedia("(min-width: 981px)").matches;
+      const defaults = { dataSection: true, shiftSection: false, detailsSection: desktop, advancedSection: desktop };
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(UI_STORAGE_KEY) || "{}") || {}; } catch (e) { saved = {}; }
+      Object.keys(defaults).forEach((id) => {
+        const el = document.getElementById(id);
+        el.open = typeof saved[id] === "boolean" ? saved[id] : defaults[id];
+        el.addEventListener("toggle", () => {
+          const state = {};
+          Object.keys(defaults).forEach((k) => { state[k] = document.getElementById(k).open; });
+          try { localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+        });
+      });
+    }
+
+    // One-line summary of the inputs, shown when the data section is collapsed.
+    function updateDataSummary() {
+      const i = appState.inputs;
+      const d1 = i.d1Mode === "time" ? `${Math.round(i.targetTimeUpwindMin)} min` : `${fmt(i.d1Nm, 2)} NM`;
+      ui.dataSummary.textContent = `TWD ${fmtBrg(i.twd)} · ${fmt(i.tws, 1)} kn · ${t("svgCurrent").toLowerCase()} ${fmtBrg(i.currentSet)} ${fmt(i.currentDrift, 1)} kn · ${i.boatClass} · ${Math.round(i.participants)} · ${t("roleM1")} ${d1}`;
+    }
+
     function setStatus(text) { ui.appStatus.textContent = text; }
 
     function sanitizeState() {
@@ -1413,15 +1457,21 @@
       };
       const toM1 = scr(r3.bearingCenter, 1, { x: 0, y: 0 });
       const center = { x: 180 - toM1.x * 75, y: 150 - toM1.y * 75 };
-      const rc = scr(initialBearingTrue(l.center, l.cb), 95, center);
-      const pin = scr(initialBearingTrue(l.center, l.pin), 95, center);
+      const rc = scr(initialBearingTrue(l.center, l.cb), 80, center);
+      const pin = scr(initialBearingTrue(l.center, l.pin), 80, center);
       const mk = scr(r3.bearingCenter, 150, center);
       const you = ` (${t("svgYou")})`;
       const label = (pt, text, isYou) => {
         const dx = pt.x - center.x, dy = pt.y - center.y, len = Math.hypot(dx, dy) || 1;
         const off = isYou ? 32 : 22; // keep the label clear of the dashed ring
-        const lx = pt.x + dx / len * off, ly = pt.y + dy / len * off + 5;
+        let lx = pt.x + dx / len * off;
+        const ly = pt.y + dy / len * off + 5;
         const anchor = Math.abs(dx / len) < 0.3 ? "middle" : dx > 0 ? "start" : "end";
+        // Keep the label inside the 360-wide viewBox (approx. 9 px per bold 15 px character).
+        const w = (text + (isYou ? you : "")).length * 9;
+        const minX = anchor === "start" ? 6 : anchor === "end" ? 6 + w : 6 + w / 2;
+        const maxX = anchor === "start" ? 354 - w : anchor === "end" ? 354 : 354 - w / 2;
+        lx = clamp(lx, minX, maxX);
         return svgText(lx, ly, text + (isYou ? you : ""), `fill="#10212f" font-size="15" font-weight="${isYou ? 800 : 700}" text-anchor="${anchor}"`);
       };
       const ring = (pt) => svgCircle(pt.x, pt.y, 17, 'fill="none" stroke="#10212f" stroke-width="2" stroke-dasharray="4 3"');
@@ -1746,6 +1796,7 @@
       renderDiagram();
       updateRoleView();
       updateShift();
+      updateDataSummary();
       if (statusMsg) setStatus(statusMsg);
     }
 
@@ -1825,7 +1876,7 @@
 
     function cacheUI() {
       [
-        "roleTitle", "roleResults", "roleTime", "roleDiagram", "shiftPoint", "shiftMode", "shiftValue", "shiftValueLabel", "shiftSense", "shiftResult",
+        "dataSummary", "roleTitle", "roleResults", "roleTime", "roleDiagram", "shiftPoint", "shiftMode", "shiftValue", "shiftValueLabel", "shiftSense", "shiftResult",
         "windMode", "twdHint", "twd", "tws", "currentSet", "currentDrift", "boatClass", "participants", "fleetLevel", "d1Mode", "d1Nm", "targetTimeUpwindMin",
         "useManualLineLength", "lineLengthOverrideM", "lineLengthOverrideNm", "rule3Enabled",
         "basePaddingM", "kWave", "lineClampMinM", "lineClampMaxM", "deltaLineClampDeg",
@@ -1840,8 +1891,7 @@
       loadSavedState();
       ui.boatClass.innerHTML = BOAT_CLASSES.map((c) => `<option value="${c}">${c}</option>`).join("");
       ui.langSelect.value = currentLang;
-      // Advanced settings start collapsed on phones, open on desktop.
-      document.getElementById("advancedSection").open = window.matchMedia("(min-width: 981px)").matches;
+      restoreSections();
       applyStaticI18n();
       syncFormFromState();
       bindInputs();
