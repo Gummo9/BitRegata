@@ -973,8 +973,9 @@
       const correctionAppliedDeg = sign * parallaxDeg;
       // Diagnostic: adjusts the RC raw bearing back toward the center-line reference.
       const bearingCbCompensated = mod360(bearingCbRaw + correctionAppliedDeg);
-      // Operational RC reading requested by user: center-line bearing +/- Rule 3 correction.
-      const bearingRcCorrectedFromCenter = mod360(bearingCenter + correctionAppliedDeg);
+      // Operational RC bearing to lay Mark 1: start from the center-line bearing and apply the
+      // Rule 3 parallax with the opposite sign (inverse of the compensation above).
+      const bearingRcCorrectedFromCenter = mod360(bearingCenter - correctionAppliedDeg);
 
       return {
         bearingCenter,
@@ -1105,11 +1106,11 @@
         [t("sumM1BearingCenter"), `${fmtDeg(r3.bearingCenter)}°`],
         [t("sumM1BearingRcRaw"), `${fmtDeg(r3.bearingCbRaw)}°`],
         [t("sumM1BearingRcCorrected"), `${fmtDeg(correctedRcBearing)}° ${appState.inputs.rule3Enabled ? "" : t("valRule3Off")}`],
-        [t("sumRule3Applied"), `${fmt(r3.correctionAppliedDeg,2)}°`]
+        [t("sumRule3Applied"), `${fmt(-r3.correctionAppliedDeg,2)}°`]
       ];
 
       ui.summaryGrid.innerHTML = items.map(([k, v]) => `<div class="metric"><span class="k">${k}</span><div class="v">${v}</div></div>`).join("");
-      ui.rule3Summary.textContent = `${t("rule3Prefix")} ${t("rule3Parallax")} ${fmt(r3.parallaxDeg,2)}° · ${t("rule3Side")} ${t(sideKey)} · ${t("rule3Applied")} ${fmt(r3.correctionAppliedDeg,2)}° · ${t("rule3DeltaRawCenter")} ${fmt(r3.deltaCenterVsCbRawDeg,2)}° · ${t("rule3CenterCheck")} ${fmt(r3.deltaCenterVsCbCorrectedDeg,2)}°`;
+      ui.rule3Summary.textContent = `${t("rule3Prefix")} ${t("rule3Parallax")} ${fmt(r3.parallaxDeg,2)}° · ${t("rule3Side")} ${t(sideKey)} · ${t("rule3Applied")} ${fmt(-r3.correctionAppliedDeg,2)}° · ${t("rule3DeltaRawCenter")} ${fmt(r3.deltaCenterVsCbRawDeg,2)}° · ${t("rule3CenterCheck")} ${fmt(r3.deltaCenterVsCbCorrectedDeg,2)}°`;
     }
 
     function updatePointsTable() {
