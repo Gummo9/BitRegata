@@ -330,7 +330,7 @@
             </select>
           </label>
           <div class="grid-2">
-            <label><span data-i18n="lblTwd">TWD (°, from)</span><input id="twd" type="number" inputmode="numeric" min="0" max="359" step="1"><span class="hint" id="twdHint">Measure from an anchored boat.</span></label>
+            <label><span data-i18n="lblTwd">TWD (°, from)</span><input id="twd" type="number" inputmode="decimal" min="0" max="359.9" step="any"><span class="hint" id="twdHint">Measure from an anchored boat.</span></label>
             <label><span data-i18n="lblTws">TWS (kn)</span><input id="tws" type="number" inputmode="decimal" min="0" step="0.1"></label>
             <label><span data-i18n="lblCurrentSet">Current Set (to, °)</span><input id="currentSet" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
             <label><span data-i18n="lblCurrentDrift">Current Drift (kn)</span><input id="currentDrift" type="number" inputmode="decimal" min="0" step="0.1"></label>
@@ -1007,7 +1007,12 @@
     const ui = {};
 
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-    const mod360 = (v) => ((v % 360) + 360) % 360;
+    // Values already in [0, 360) are returned unchanged, so 4.76 does not become 4.759999999999991.
+    const mod360 = (v) => {
+      if (v >= 0 && v < 360) return v;
+      const r = ((v % 360) + 360) % 360;
+      return r === 360 ? 0 : r;
+    };
     const degToRad = (d) => d * Math.PI / 180;
     const radToDeg = (r) => r * 180 / Math.PI;
     const signedAngleDiffDeg = (toDeg, fromDeg) => ((toDeg - fromDeg + 540) % 360) - 180;
