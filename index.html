@@ -1208,9 +1208,19 @@
       };
     }
 
-    function getD1MetersFromState(state, upwindSpeedKn) {
+    // Time factor applied to the raw sailing time: fleet level x Mark 1 multiplier x waves.
+    function computeTimeFactor(state, line) {
+      const fleetTimeFactor = LEVEL_MULTIPLIER[state.inputs.fleetLevel] || 1;
+      const mark1TimeMultiplier = Number(state.advanced.mark1TimeMultiplier || 1);
+      const waveTimeFactor = Number(line.waveTimeFactor || 1);
+      return { fleetTimeFactor, mark1TimeMultiplier, waveTimeFactor, combined: fleetTimeFactor * mark1TimeMultiplier * waveTimeFactor };
+    }
+
+    // Time mode: the distance is chosen so that the estimated time (with all time factors)
+    // equals the target time: d1 = speed x target / factor.
+    function getD1MetersFromState(state, upwindSpeedKn, timeFactor = 1) {
       if (state.inputs.d1Mode === "time") {
-        const d1Nm = (upwindSpeedKn / 60) * Number(state.inputs.targetTimeUpwindMin || 0);
+        const d1Nm = (upwindSpeedKn / 60) * Number(state.inputs.targetTimeUpwindMin || 0) / timeFactor;
         return { source: "time", d1Nm, d1M: d1Nm * NM_TO_M };
       }
       const d1Nm = Number(state.inputs.d1Nm || 0);
@@ -1262,7 +1272,7 @@
     function recomputeDerived() {
       const line = computeLine(appState);
       const upwindSpeedKn = computeUpwindSpeedKn(appState);
-      const d1 = getD1MetersFromState(appState, upwindSpeedKn);
+      const d1 = getD1MetersFromState(appState, upwindSpeedKn, computeTimeFactor(appState, line).combined);
       const mark1 = computeMark1(line, d1);
       const rule3 = computeRule3(line, mark1);
 
@@ -1483,10 +1493,9 @@
       const l = derivedState.line;
       const d1 = derivedState.d1;
       const upwind = derivedState.speeds.upwindKn;
-      const fleetTimeFactor = LEVEL_MULTIPLIER[appState.inputs.fleetLevel] || 1;
-      const mark1TimeMultiplier = Number(appState.advanced.mark1TimeMultiplier || 1);
-      const waveTimeFactor = Number(l.waveTimeFactor || 1);
-      const combinedTimeFactor = fleetTimeFactor * mark1TimeMultiplier * waveTimeFactor;
+      const tf = computeTimeFactor(appState, l);
+      const waveTimeFactor = tf.waveTimeFactor;
+      const combinedTimeFactor = tf.combined;
       const estimatedTimeToM1RawMin = upwind > 0 ? (d1.d1Nm / upwind) * 60 : null;
       const estimatedTimeToM1Min = estimatedTimeToM1RawMin == null ? null : estimatedTimeToM1RawMin * combinedTimeFactor;
       return { waveTimeFactor, combinedTimeFactor, estimatedTimeToM1Min };
