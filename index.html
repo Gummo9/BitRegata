@@ -484,7 +484,7 @@
         sideRight: "right",
         sideCenterline: "centerline",
         dsCompensatedLine: "Compensated Line (RC→Pin):",
-        dsWindOnlyLine: "Wind-only Line (TWD+90):",
+        dsWindOnlyLine: "Wind-only Line (TWD-90):",
         dsLineLength: "Line Length:",
         dsCurrentCorrection: "Current Correction:",
         dsWaveCorrection: "Wave Correction:",
@@ -594,7 +594,7 @@
         sideRight: "destra",
         sideCenterline: "linea centrale",
         dsCompensatedLine: "Linea Compensata (RC→Pin):",
-        dsWindOnlyLine: "Linea Solo Vento (TWD+90):",
+        dsWindOnlyLine: "Linea Solo Vento (TWD-90):",
         dsLineLength: "Lunghezza Linea:",
         dsCurrentCorrection: "Correzione Corrente:",
         dsWaveCorrection: "Correzione Onde:",
@@ -704,7 +704,7 @@
         sideRight: "droite",
         sideCenterline: "ligne centrale",
         dsCompensatedLine: "Ligne Compensée (RC→Pin) :",
-        dsWindOnlyLine: "Ligne Vent Seul (TWD+90) :",
+        dsWindOnlyLine: "Ligne Vent Seul (TWD-90) :",
         dsLineLength: "Longueur de Ligne :",
         dsCurrentCorrection: "Correction Courant :",
         dsWaveCorrection: "Correction Vagues :",
@@ -903,10 +903,10 @@
     function computeLine(state) {
       const cb = point(state.committeeBoat.lat, state.committeeBoat.lon);
       const twd = mod360(Number(state.inputs.twd));
-      const upwindHeading = mod360(twd + 180);
-      const baselineLineHeading = mod360(twd + 90);
+      const upwindHeading = twd;
+      const baselineLineHeading = mod360(twd - 90);
       const adjustedWind = computeAdjustedSailingWind(state);
-      const currentOnlyLineHeading = mod360(adjustedWind.adjustedHeading - 90);
+      const currentOnlyLineHeading = mod360(adjustedWind.adjustedHeading + 90);
       const rawCurrentDeltaDeg = signedAngleDiffDeg(currentOnlyLineHeading, baselineLineHeading);
       const waveFx = computeWaveEffects(state, upwindHeading);
       const rawDelta = rawCurrentDeltaDeg + waveFx.rawWaveDeltaDeg;
@@ -1135,7 +1135,7 @@
 
     function updateDiagramStats() {
       const l = derivedState.line;
-      const idealHeading = mod360(Number(appState.inputs.twd) + 90);
+      const idealHeading = mod360(Number(appState.inputs.twd) - 90);
       const fleetLevelLabel = t(FLEET_LEVEL_I18N_KEY[appState.inputs.fleetLevel] || "optIntermediate");
       ui.diagramStats.innerHTML = `
         <div class="diagram-stats-col">
@@ -1202,7 +1202,7 @@
       const l = derivedState.line;
       const center = { x: 500, y: 330 };
       const halfLen = 190;
-      const idealHeading = mod360(Number(appState.inputs.twd) + 90);
+      const idealHeading = mod360(Number(appState.inputs.twd) - 90);
       const windFlowHeading = mod360(l.windFlowHeadingDeg); // arrow shows where the wind goes
       const currentHeading = mod360(Number(appState.inputs.currentSet));
       const adjustedHeading = mod360(l.adjustedSailingWindHeadingDeg);
