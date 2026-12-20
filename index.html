@@ -757,7 +757,13 @@
       }
     };
 
-    let currentLang = localStorage.getItem("bitregata_lang") || "it";
+    const LANG_STORAGE_KEY = "bitregata_lang";
+    const STATE_STORAGE_KEY = "bitregata_state_v1";
+    let currentLang = "it";
+    try {
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang && I18N[savedLang]) currentLang = savedLang;
+    } catch (e) { /* storage unavailable: keep default language */ }
     function t(key) {
       return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
     }
@@ -1059,6 +1065,40 @@
     const fmtCoord = (n) => (n == null || Number.isNaN(n)) ? "—" : Number(n).toFixed(6);
     const fmtDeg = (n) => (n == null || Number.isNaN(n)) ? "—" : String(Math.round(mod360(n)));
 
+    // Copies saved values onto target only for keys known in defaults and with the same type.
+    function mergeKnown(target, defaults, saved) {
+      if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+      Object.keys(defaults).forEach((key) => {
+        if (!Object.prototype.hasOwnProperty.call(saved, key)) return;
+        const def = defaults[key];
+        const val = saved[key];
+        if (def && typeof def === "object") mergeKnown(target[key], def, val);
+        else if (typeof def === "number" && typeof val === "number" && Number.isFinite(val)) target[key] = val;
+        else if (typeof def === typeof val && typeof def !== "number") target[key] = val;
+      });
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STATE_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || typeof saved !== "object") return;
+        mergeKnown(appState.inputs, DEFAULT_STATE.inputs, saved.inputs);
+        mergeKnown(appState.advanced, DEFAULT_STATE.advanced, saved.advanced);
+      } catch (e) { /* storage unavailable or corrupt data: keep defaults */ }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify({ inputs: appState.inputs, advanced: appState.advanced }));
+      } catch (e) { /* storage unavailable: nothing to do */ }
+    }
+
+    function clearSavedState() {
+      try { localStorage.removeItem(STATE_STORAGE_KEY); } catch (e) { /* storage unavailable */ }
+    }
+
     function setStatus(text) { ui.appStatus.textContent = text; }
 
     function sanitizeState() {
@@ -1067,6 +1107,10 @@
       appState.committeeBoat.lat = clamp(Number(appState.committeeBoat.lat || 0), -90, 90);
       appState.committeeBoat.lon = clamp(Number(appState.committeeBoat.lon || 0), -180, 180);
 
+      if (!BOAT_CLASSES.includes(i.boatClass)) i.boatClass = DEFAULT_STATE.inputs.boatClass;
+      if (!Object.prototype.hasOwnProperty.call(LEVEL_MULTIPLIER, i.fleetLevel)) i.fleetLevel = DEFAULT_STATE.inputs.fleetLevel;
+      if (!["distance", "time"].includes(i.d1Mode)) i.d1Mode = DEFAULT_STATE.inputs.d1Mode;
+      i.useManualLineLength = !!i.useManualLineLength;
       i.twd = mod360(Number(i.twd || 0));
       i.tws = Math.max(0, Number(i.tws || 0));
       i.currentSet = mod360(Number(i.currentSet || 0));
@@ -1337,9 +1381,10 @@
       setField("waveDirectionFromDeg", Math.round(mod360(a.waveDirectionFromDeg)));
     }
 
-    function recomputeAndRender(statusMsg) {
+    function recomputeAndRender(statusMsg, { save = true } = {}) {
       sanitizeState();
       recomputeDerived();
+      if (save) saveState();
       syncFormFromState();
       updateConditionalUI();
       updateSummary();
@@ -1405,12 +1450,13 @@
 
       ui.resetDefaults.addEventListener("click", () => {
         Object.assign(appState, JSON.parse(JSON.stringify(DEFAULT_STATE)));
-        recomputeAndRender(t("statusReset"));
+        clearSavedState(); // the language preference is kept
+        recomputeAndRender(t("statusReset"), { save: false });
       });
 
       ui.langSelect.addEventListener("change", () => {
         currentLang = ui.langSelect.value;
-        localStorage.setItem("bitregata_lang", currentLang);
+        try { localStorage.setItem(LANG_STORAGE_KEY, currentLang); } catch (e) { /* storage unavailable */ }
         applyStaticI18n();
         recomputeAndRender();
       });
@@ -1429,6 +1475,7 @@
 
     function init() {
       cacheUI();
+      loadSavedState();
       ui.boatClass.innerHTML = BOAT_CLASSES.map((c) => `<option value="${c}">${c}</option>`).join("");
       ui.langSelect.value = currentLang;
       // Advanced settings start collapsed on phones, open on desktop.
