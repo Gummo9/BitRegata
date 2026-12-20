@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>BitRegataStart</title>
   <link rel="icon" href="data:,">
   <style>
@@ -31,65 +31,44 @@
         linear-gradient(180deg, rgba(255,255,255,.72), rgba(236,242,246,.92)),
         var(--bg);
     }
-    .app {
-      min-height: 100vh;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-      padding: 10px;
+    /* Mobile first: one column of pages, tab bar fixed at the bottom. */
+    body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    .topbar {
+      display: flex; align-items: baseline; gap: 10px;
+      padding: 12px 14px 4px; max-width: 720px; margin: 0 auto;
     }
-    .panel-setup { order: 1; }
-    .panel-diagram { order: 2; }
-    .panel-advanced { order: 3; }
-    .lang-bar {
-      display: flex;
-      justify-content: flex-end;
-      padding: 10px 10px 0;
+    .topbar h1 { margin: 0; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .topbar-page { color: #334155; font-weight: 700; font-size: .95rem; }
+    .app { max-width: 720px; margin: 0 auto; padding: 6px 8px; }
+    .page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+    .page[hidden] { display: none; }
+    .tabbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: #fff; border-top: 1px solid var(--line);
+      padding-bottom: env(safe-area-inset-bottom);
+      box-shadow: 0 -6px 18px rgba(20, 37, 51, 0.08);
     }
-    .lang-bar label.inline {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 6px 10px;
-      box-shadow: var(--shadow);
+    .tabbar button {
+      min-height: 60px; border: 0; border-radius: 0; background: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font-size: .85rem; font-weight: 700; color: #334155;
     }
-    .lang-bar select {
-      width: auto;
-      padding: 4px 8px;
-      border-radius: 8px;
-    }
-    .panel {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      box-shadow: var(--shadow);
-      min-height: 0;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .panel-header {
-      padding: 18px 20px 14px;
-      border-bottom: 1px solid var(--line);
-      background:
-        linear-gradient(135deg, rgba(10,147,150,.09), rgba(255,255,255,0) 58%),
-        linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,0));
-    }
-    .panel-header h1 {
-      margin: 0;
-      font-size: 1.35rem;
-      letter-spacing: -0.03em;
-      font-weight: 750;
-    }
-    .panel-header p { margin: 6px 0 0; color: var(--muted); font-size: .9rem; max-width: 58ch; }
-    .panel-body {
-      padding: 16px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 14px;
-      align-content: start;
-      overflow: auto;
-    }
+    .tabbar button .tab-ico { font-size: 1.25rem; line-height: 1; }
+    .tabbar button[aria-current="page"] { color: var(--accent); box-shadow: inset 0 4px 0 var(--accent); background: #f0f9fa; }
+    .beat-big { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+    .beat-big .rb { font-size: 2.4rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .beat-big .rd { font-size: 1.2rem; font-weight: 700; color: #334155; font-variant-numeric: tabular-nums; }
+    .beat-times { display: grid; gap: 8px; margin-top: 10px; }
+    .tbar { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-weight: 700; color: var(--ink); }
+    .tbar .track { height: 18px; border-radius: 9px; background: #e8eff4; overflow: hidden; }
+    .tbar .fill { height: 100%; border-radius: 9px; background: var(--accent); }
+    .tbar .fill.target { background: repeating-linear-gradient(45deg, #334155 0 6px, #64748b 6px 12px); }
+    .tbar .val { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+    .beat-note { color: #334155; font-size: .9rem; }
+    #beatDiagram { width: 100%; height: auto; display: block; margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .ctx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; color: #334155; }
+    .ctx button { min-height: 44px; }
     .section {
       border: 1px solid var(--line);
       border-radius: 16px;
@@ -274,57 +253,26 @@
     }
     th { background: #f8fbfd; position: sticky; top: 0; z-index: 1; }
     .footnote { color: var(--muted); font-size: .72rem; }
-    @media (max-width: 980px) {
-      /* 16px avoids iOS Safari zooming the page on focus. */
-      input[type="number"], select { font-size: 16px; }
-      /* Tighter spacing on phones: more width for the schematic. */
-      .app { padding: 6px; gap: 8px; }
-      .panel-body { padding: 10px; gap: 10px; }
-      .section { padding: 12px; }
-      .panel-header { padding: 12px 14px 10px; }
-      .panel-header p, .panel-diagram > .panel-header { display: none; }
-    }
-    @media (min-width: 981px) {
-      .app {
-        grid-template-columns: minmax(380px, 520px) 1fr;
-        grid-template-rows: auto 1fr;
-        column-gap: 12px;
-        row-gap: 0;
-        padding: 12px;
-      }
-      /* Setup + advanced panels read as one card on desktop, as before. */
-      .panel-setup { grid-column: 1; grid-row: 1; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; clip-path: inset(-60px -60px 0 -60px); }
-      .panel-setup > .panel-body { padding-bottom: 0; }
-      .panel-advanced { grid-column: 1; grid-row: 2; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; clip-path: inset(0 -60px -60px -60px); }
-      .panel-advanced > .panel-body { padding-top: 14px; }
-      .panel-diagram { grid-column: 2; grid-row: 1 / span 2; }
+    /* 16px avoids iOS Safari zooming the page on focus. */
+    input[type="number"], select { font-size: 16px; }
+    .section { padding: 12px; }
+    @media (min-width: 340px) {
       .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (min-width: 720px) {
       .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
       .actions { grid-template-columns: 1fr 1fr; }
       .summary-grid { grid-template-columns: 1fr 1fr; }
       .legend { grid-template-columns: 1fr 1fr; }
       .diagram-stats { grid-template-columns: 1fr 1fr; }
+      .tabbar { max-width: 720px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
     }
   </style>
 </head>
 <body>
-  <div class="lang-bar">
-    <label class="inline">
-      <span data-i18n="langLabel">Language</span>
-      <select id="langSelect">
-        <option value="it">🇮🇹 Italiano</option>
-        <option value="en">🇬🇧 English</option>
-        <option value="fr">🇫🇷 Français</option>
-      </select>
-    </label>
-  </div>
-  <div class="app">
-    <section class="panel panel-setup">
-      <div class="panel-header">
-        <h1>BitRegataStart</h1>
-        <p data-i18n="subtitleMain">Start-line only: RC (Race Committee), Pin End, and Mark 1. No map, only a bearing diagram.</p>
-      </div>
-      <div class="panel-body">
+  <header class="topbar"><h1>BitRegata</h1><span class="topbar-page" id="pageTitle"></span></header>
+  <main class="app">
+    <section class="page" id="page-line" data-page="line">
         <div class="role-bar">
           <span class="hint" data-i18n="lblRole" id="roleLabel">Who are you</span>
           <div class="seg" role="group" aria-labelledby="roleLabel">
@@ -334,7 +282,7 @@
           </div>
         </div>
         <details class="section" id="dataSection" open>
-          <summary><h2 data-i18n="hStartLineSetup">Start Line Setup</h2><span class="sum-line" id="dataSummary"></span></summary>
+          <summary><h2 data-i18n="hWind">Wind and current</h2><span class="sum-line" id="dataSummary"></span></summary>
           <label style="margin-bottom:8px;"><span data-i18n="lblWindMode">Wind measured from</span>
             <select id="windMode">
               <option value="anchored" data-i18n="optWindAnchored">RC anchored</option>
@@ -346,6 +294,18 @@
             <label><span data-i18n="lblTws">TWS (kn)</span><input id="tws" type="number" inputmode="decimal" min="0" step="0.1"></label>
             <label><span data-i18n="lblCurrentSet">Current Set (to, °)</span><input id="currentSet" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
             <label><span data-i18n="lblCurrentDrift">Current Drift (kn)</span><input id="currentDrift" type="number" inputmode="decimal" min="0" step="0.1"></label>
+          </div>
+        </details>
+
+        <div class="section" id="roleSection">
+          <h2 id="roleTitle">Your results</h2>
+          <div class="role-rows" id="roleResults" aria-live="polite"></div>
+          <svg id="roleDiagram" viewBox="0 0 360 340" role="img" aria-label="Role-oriented schematic"></svg>
+        </div>
+
+        <details class="section" id="fleetSection">
+          <summary><h2 data-i18n="hFleet">Fleet and line length</h2><span class="sum-line" id="fleetSummary"></span></summary>
+          <div class="grid-2">
             <label><span data-i18n="lblClass">Class</span><select id="boatClass"></select></label>
             <label><span data-i18n="lblParticipants">Boats (N)</span><input id="participants" type="number" inputmode="numeric" min="1" step="1"></label>
             <label><span data-i18n="lblFleetLevel">Fleet Skill Level</span>
@@ -355,71 +315,14 @@
                 <option value="Expert" data-i18n="optExpert">Expert</option>
               </select>
             </label>
-            <label><span data-i18n="lblD1Mode">Mark 1 Distance Mode</span>
-              <select id="d1Mode">
-                <option value="distance" data-i18n="optDistanceInput">Distance Input (NM)</option>
-                <option value="time" data-i18n="optTimeInput">Upwind Time Input (min)</option>
-              </select>
-            </label>
-            <label id="d1NmWrap"><span data-i18n="lblD1Nm">Mark 1 Distance (NM)</span><input id="d1Nm" type="number" inputmode="decimal" min="0.01" step="0.01"></label>
-            <label id="d1TimeWrap"><span data-i18n="lblTargetTime">Target Upwind Time (min)</span><input id="targetTimeUpwindMin" type="number" inputmode="decimal" min="1" step="0.1"></label>
           </div>
           <div class="grid-2" style="margin-top:8px;">
             <label class="inline"><input id="useManualLineLength" type="checkbox"> <span data-i18n="lblManualOverride">Manual Line Length Override</span></label>
-            <label class="inline"><input id="rule3Enabled" type="checkbox"> <span data-i18n="lblRule3Enabled">Rule 3 Correction (Mark 1)</span></label>
+            <div></div>
             <label><span data-i18n="lblLineLengthM">Line Length (m)</span><input id="lineLengthOverrideM" type="number" inputmode="numeric" min="1" step="1"></label>
             <label><span data-i18n="lblLineLengthNm">Line Length (NM)</span><input id="lineLengthOverrideNm" type="number" inputmode="decimal" min="0.001" step="0.001"></label>
           </div>
         </details>
-      </div>
-    </section>
-
-    <section class="panel panel-advanced">
-      <div class="panel-body">
-        <details class="section" id="advancedSection" open>
-          <summary><h2 data-i18n="hAdvanced">Advanced Line Settings</h2></summary>
-          <div class="grid-2">
-            <label class="inline"><input id="waveEnabled" type="checkbox"> <span data-i18n="lblWaveEnabled">Enable Wave Correction</span></label>
-            <div></div>
-            <label><span data-i18n="lblBasePadding">Base Padding (m)</span><input id="basePaddingM" type="number" inputmode="numeric" min="0" step="1"></label>
-            <label><span data-i18n="lblKWave">Wave Factor (k_wave)</span><input id="kWave" type="number" inputmode="decimal" min="0" step="0.1"></label>
-            <label><span data-i18n="lblClampMin">Min Line Length Clamp (m)</span><input id="lineClampMinM" type="number" inputmode="numeric" min="1" step="1"></label>
-            <label><span data-i18n="lblClampMax">Max Line Length Clamp (m)</span><input id="lineClampMaxM" type="number" inputmode="numeric" min="1" step="1"></label>
-            <label><span data-i18n="lblDeltaClamp">Max Total Line Delta Clamp (Current + Waves, °)</span><input id="deltaLineClampDeg" type="number" inputmode="decimal" min="0" step="0.1"></label>
-            <label><span data-i18n="lblMark1TimeMultiplier">Mark 1 Time Multiplier</span><input id="mark1TimeMultiplier" type="number" inputmode="decimal" min="0.1" step="0.05"></label>
-            <label><span data-i18n="lblWaveHeight">Wave Height (m)</span><input id="waveHeightM" type="number" inputmode="decimal" min="0" step="0.1"></label>
-            <label><span data-i18n="lblWaveDirection">Wave Direction (from, °)</span><input id="waveDirectionFromDeg" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
-          </div>
-          <div class="hint" data-i18n="hintAdvanced" style="margin-top:8px;">The start line is computed from RC (Race Committee) to Pin End (bearing RC→Pin). Total line correction = current + waves. Current Set is a TO direction; Wave Direction is a FROM direction.</div>
-        </details>
-
-        <div class="section">
-          <h2 data-i18n="hActions">Actions</h2>
-          <div class="actions">
-            <button id="recomputeAll" class="primary" data-i18n="btnRecompute">Recompute</button>
-            <button id="resetDefaults" data-i18n="btnReset">Reset Defaults</button>
-          </div>
-          <div class="status" id="appStatus" aria-live="polite" data-i18n="statusDefault" style="margin-top:8px;">Change inputs to update the start line, Mark 1, and bearings.</div>
-        </div>
-
-        <div class="footnote" data-i18n="footnote">
-          1 NM = 1852 m. All bearings are true (0-359). TWD is wind direction “from”.
-        </div>
-      </div>
-    </section>
-
-    <section class="panel panel-diagram">
-      <div class="panel-header">
-        <h1 data-i18n="h1Diagram">Start Line Diagram</h1>
-        <p data-i18n="subtitleDiagram">Clean briefing schematic with wind, current, and start line only.</p>
-      </div>
-      <div class="panel-body">
-        <div class="section" id="roleSection">
-          <h2 id="roleTitle">Your results</h2>
-          <div class="role-rows" id="roleResults" aria-live="polite"></div>
-          <div class="role-time" id="roleTime"></div>
-          <svg id="roleDiagram" viewBox="0 0 360 340" role="img" aria-label="Role-oriented schematic"></svg>
-        </div>
 
         <details class="section" id="shiftSection">
           <summary><h2 data-i18n="hShift">Move a point</h2></summary>
@@ -447,9 +350,47 @@
           </div>
           <div class="shift-result" id="shiftResult" aria-live="polite"></div>
         </details>
+    </section>
 
+    <section class="page" id="page-beat" data-page="beat" hidden>
+        <div class="section" id="beatSection">
+          <h2 data-i18n="hBeat">Upwind leg length</h2>
+          <div class="beat-big"><span class="rb" id="beatDistNm"></span><span class="rd" id="beatDistM"></span></div>
+          <div class="beat-times" id="beatTimes" aria-live="polite"></div>
+          <svg id="beatDiagram" viewBox="0 0 360 300" role="img" aria-label="Upwind leg schematic"></svg>
+        </div>
+        <div class="section">
+          <h2 data-i18n="hBeatInputs">Mark 1 distance</h2>
+          <div class="ctx"><span id="beatContext"></span><button type="button" id="goLine" data-i18n="btnEditLine">Edit on Line page</button></div>
+          <div class="grid-2">
+            <label><span data-i18n="lblD1Mode">Mark 1 Distance Mode</span>
+              <select id="d1Mode">
+                <option value="distance" data-i18n="optDistanceInput">Distance Input (NM)</option>
+                <option value="time" data-i18n="optTimeInput">Upwind Time Input (min)</option>
+              </select>
+            </label>
+            <label id="d1NmWrap"><span data-i18n="lblD1Nm">Mark 1 Distance (NM)</span><input id="d1Nm" type="number" inputmode="decimal" min="0.01" step="0.01"></label>
+            <label id="d1TimeWrap"><span data-i18n="lblTargetTime">Target Upwind Time (min)</span><input id="targetTimeUpwindMin" type="number" inputmode="decimal" min="1" step="0.1"></label>
+          </div>
+        </div>
+    </section>
+
+    <section class="page" id="page-more" data-page="more" hidden>
+        <div class="section lang-section">
+          <label>
+            <span data-i18n="langLabel">Language</span>
+            <select id="langSelect">
+              <option value="it">🇮🇹 Italiano</option>
+              <option value="en">🇬🇧 English</option>
+              <option value="fr">🇫🇷 Français</option>
+            </select>
+          </label>
+        </div>
         <details class="section details-group" id="detailsSection">
           <summary><h2 data-i18n="hDetails">Calculation details</h2></summary>
+          <div class="grid-2" style="margin-top:8px;">
+            <label class="inline"><input id="rule3Enabled" type="checkbox"> <span data-i18n="lblRule3Enabled">Rule 3 Correction (Mark 1)</span></label>
+          </div>
         <div class="section">
           <div class="diagram-wrap">
             <svg id="diagram" viewBox="0 0 1000 620" role="img" aria-label="Start line schematic"></svg>
@@ -489,9 +430,44 @@
           </div>
         </div>
         </details>
-      </div>
+
+        <details class="section" id="advancedSection">
+          <summary><h2 data-i18n="hAdvanced">Advanced Line Settings</h2></summary>
+          <div class="grid-2">
+            <label class="inline"><input id="waveEnabled" type="checkbox"> <span data-i18n="lblWaveEnabled">Enable Wave Correction</span></label>
+            <div></div>
+            <label><span data-i18n="lblBasePadding">Base Padding (m)</span><input id="basePaddingM" type="number" inputmode="numeric" min="0" step="1"></label>
+            <label><span data-i18n="lblKWave">Wave Factor (k_wave)</span><input id="kWave" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            <label><span data-i18n="lblClampMin">Min Line Length Clamp (m)</span><input id="lineClampMinM" type="number" inputmode="numeric" min="1" step="1"></label>
+            <label><span data-i18n="lblClampMax">Max Line Length Clamp (m)</span><input id="lineClampMaxM" type="number" inputmode="numeric" min="1" step="1"></label>
+            <label><span data-i18n="lblDeltaClamp">Max Total Line Delta Clamp (Current + Waves, °)</span><input id="deltaLineClampDeg" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            <label><span data-i18n="lblMark1TimeMultiplier">Mark 1 Time Multiplier</span><input id="mark1TimeMultiplier" type="number" inputmode="decimal" min="0.1" step="0.05"></label>
+            <label><span data-i18n="lblWaveHeight">Wave Height (m)</span><input id="waveHeightM" type="number" inputmode="decimal" min="0" step="0.1"></label>
+            <label><span data-i18n="lblWaveDirection">Wave Direction (from, °)</span><input id="waveDirectionFromDeg" type="number" inputmode="numeric" min="0" max="359" step="1"></label>
+          </div>
+          <div class="hint" data-i18n="hintAdvanced" style="margin-top:8px;">The start line is computed from RC (Race Committee) to Pin End (bearing RC→Pin). Total line correction = current + waves. Current Set is a TO direction; Wave Direction is a FROM direction.</div>
+        </details>
+
+        <div class="section">
+          <h2 data-i18n="hActions">Actions</h2>
+          <div class="actions">
+            <button id="recomputeAll" class="primary" data-i18n="btnRecompute">Recompute</button>
+            <button id="resetDefaults" data-i18n="btnReset">Reset Defaults</button>
+          </div>
+          <div class="status" id="appStatus" aria-live="polite" data-i18n="statusDefault" style="margin-top:8px;">Change inputs to update the start line, Mark 1, and bearings.</div>
+        </div>
+
+        <div class="footnote" data-i18n="footnote">
+          1 NM = 1852 m. All bearings are true (0-359). TWD is wind direction “from”.
+        </div>
     </section>
-  </div>
+  </main>
+
+  <nav class="tabbar" aria-label="Pages">
+    <button type="button" data-page="line"><span class="tab-ico" aria-hidden="true">⟷</span><span data-i18n="tabLine">Line</span></button>
+    <button type="button" data-page="beat"><span class="tab-ico" aria-hidden="true">▲</span><span data-i18n="tabBeat">Upwind</span></button>
+    <button type="button" data-page="more"><span class="tab-ico" aria-hidden="true">☰</span><span data-i18n="tabMore">Details</span></button>
+  </nav>
 
   <script>
     const NM_TO_M = 1852;
